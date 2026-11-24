@@ -1,0 +1,23 @@
+# Import Existing App
+
+Open the main menu → **Import Existing App…**. Choose an application folder or AppImage. Inspection is read-only: it does not run the application, installer scripts, desktop entries, or version commands. Review the name, original location, type, estimated copy size, launcher, architecture/interpreter diagnostics, and destination. Version is unknown unless you enter it. Choose the launcher and confirm **Import**.
+
+TidyLinux copies the bundle into its private user storage, verifies copied contents, registers a stable application ID, and creates a new managed shortcut. The original directory/AppImage, its permissions, and any original shortcuts remain independent. Normal filesystem reads may update access times. No move or automatic source deletion is performed. Close the original application and other tools writing its directory while inspecting/importing it.
+
+Imported applications appear in the existing inventory and support Launch, Details, local Update, configured manual GitHub checks, Roll Back after an update, and Uninstall. Import origin and its content fingerprint persist across updates. A source already registered, or the same imported content, is rejected in favor of updating the existing record. Uninstalling the managed copy preserves the original and external settings. The original-source Trash action is disabled for imports. Cleanup does not label imported originals as tracked installer archives; explicit duplicate detection/manual folder review still require their own selections and confirmations.
+
+## Discovery
+
+**Discover in Folder…** requires explicitly choosing a location. It reviews at most 100 direct children, without recursively hashing or traversing their contents. `~/Applications` and `~/.local/opt` are suggestions, never automatic scan locations. Results are conservative: Possible portable application, Already managed application, Unsupported directory, or System-managed installation, excluded. Discovery does not claim recognition based on filenames. Select Inspect to perform the actual bounded inspection before review. No startup scanning, monitoring, polling or network activity is added.
+
+## Supported bundles and limits
+
+Imports accept owned application directories with executable ELF/script launcher candidates, or supported AppImages. Plain files other than AppImages are not accepted. Directory inspection/copy is bounded to 12 levels, 10,000 entries, the existing per-file limit (2 GiB) and total expanded limit (4 GiB). It does not cross filesystems. Files are hashed in chunks and copied on the worker, with cancellation. Private copy verification and journal sealing need additional time and disk space. Missing read permissions or insufficient disk space stop the import.
+
+All symbolic links (including internal ones), hard links, devices, sockets, FIFOs, setuid/setgid files, and files owned by other users are rejected. This intentionally excludes some real bundles such as Electron distributions with symlinks. Existing archive link rejection is unchanged. Protected system paths, managed storage, the whole home directory, and broad ancestors cannot be imported. DNF, Flatpak, Snap, and root-level migrations are unsupported. User desktop files are not interpreted or imported; choose the bundle itself.
+
+Static ELF detection recognizes x86_64, aarch64, and i686 machine IDs. Scripts show interpreter diagnostics. Architecture matches do not establish library/runtime compatibility; mismatches and missing interpreters are warnings for review, not automatic dependency installation. No version is guessed and no binary is run to inspect dependencies. Programs remain unsandboxed.
+
+Descriptor-relative no-follow traversal pins source ancestors during reading. Metadata/content snapshots are rechecked before, during, and after copying. A changed source is rejected. These checks cannot defend against every malicious same-user process capable of editing manager storage; this is not a sandbox. Imported files are normalized to private modes, preserving whether a file is executable. AppImages can be made executable in the managed copy without changing the original.
+
+Imports use a new-install mode of the existing transaction journal. An interruption before commit rolls back the managed candidate; a committed import is retained. The original is never inside the transaction. Unknown/corrupt state is preserved and blocks further mutations for review. An interruption before a complete journal is durable may leave unclassified staging data requiring manual investigation. Old manifests load with default provenance; downgrading the manager to versions that do not understand V1.5 fields is unsupported.

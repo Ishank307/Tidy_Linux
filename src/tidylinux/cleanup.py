@@ -122,7 +122,8 @@ class Cleanup:
             for directory in (self.paths.apps, self.paths.rollback):
                 for app in directory.iterdir():
                     record = Registry(self.paths).load(app, app_id=app.name)
-                    tracked[(record.source, record.source_size)] = record.checksum
+                    if record.source_kind == "archive":
+                        tracked[(record.source, record.source_size)] = record.checksum
             groups, items = {}, []
             for index, (path, snap) in enumerate(files):
                 check_cancel(cancel)

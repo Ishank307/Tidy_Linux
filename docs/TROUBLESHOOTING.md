@@ -1,5 +1,6 @@
 # Troubleshooting
 
+- **Import rejected:** symlinks (including internal), hard links, special files, foreign ownership and system paths are unsupported. Folder launchers need executable permissions. Changed sources must be inspected again. Keep originals intact; do not disable checks. Import does not resolve shared libraries. See [import restrictions](IMPORTING.md).
 - **Unsupported archive:** use a supported portable format. Links, traversal, special files, sparse files, excessive expansion, and malformed archives are deliberately rejected. Do not disable validation to install an incompatible bundle.
 - **No executable / helper selected:** inspect the publisher's bundle instructions. Choose the application binary, not a crash handler, sandbox helper, or installer script. Some bundles need system installation and cannot be managed here.
 - **Missing shared library:** launch the trusted app from a terminal to read its error. Install dependencies from Fedora using the publisher's guidance; TidyLinux does not bundle a runtime or resolve arbitrary libraries.

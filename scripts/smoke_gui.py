@@ -463,6 +463,51 @@ def main():
         pump_until(lambda: not window.busy)
         assert window.stack.get_visible_child_name() == "empty"
         assert appimage.exists()
+        # V1.5: menu opening never inspects; actual import stays on the worker.
+        with patch("tidylinux.importer.Importer.walk", side_effect=AssertionError("Automatic import scan")):
+            window.lookup_action("import").activate(None)
+            assert window.get_visible_dialog().get_title() == "Import Existing App"
+            window.get_visible_dialog().force_close()
+        original_app = root / "Existing portable application with a long name"
+        original_app.mkdir()
+        original_run = original_app / "run"
+        original_run.write_bytes(b"#!/bin/sh\nprintf imported > imported-result\n")
+        original_run.chmod(0o755)
+        (original_app / "resources.txt").write_text("Original remains independent")
+        from tidylinux.import_ui import inspect_import
+        inspect_import(window, original_app)
+        assert window.busy
+        pump_until(lambda: not window.busy)
+        review = window.get_visible_dialog()
+        assert review.get_title() == "Review import"
+        button = next(w for w in descendants(review) if isinstance(w, Gtk.Button) and w.get_label() == "Import")
+        assert button.get_sensitive()
+        import_selector = next(w for w in descendants(review) if isinstance(w, Gtk.DropDown))
+        assert import_selector.get_selected() == 0
+        for scheme in (Adw.ColorScheme.FORCE_LIGHT, Adw.ColorScheme.FORCE_DARK):
+            style.set_color_scheme(scheme)
+            pump_until(lambda: review.get_width() > 0 and button.get_height() > 0)
+            assert review.get_width() <= window.get_width()
+            success, bounds = button.compute_bounds(review)
+            assert success and bounds.get_y() + bounds.get_height() <= review.get_height()
+            capture("import-dark.png" if style.get_dark() else "import-light.png")
+        style.set_color_scheme(Adw.ColorScheme.DEFAULT)
+        button.emit("clicked")
+        pump_until(lambda: window.get_visible_dialog() is not None and window.get_visible_dialog().get_title() == "Application imported")
+        record = window.installer.registry.inventory()[0][0]
+        assert record.source_kind == "import-directory"
+        assert not any(isinstance(w, Gtk.Button) and w.get_label() == "Move Downloaded File to Trash"
+                       for w in descendants(window.get_visible_dialog()))
+        assert original_run.exists() and original_run.stat().st_mode & 0o111
+        assert Path(record.desktop_path).exists()
+        window.get_visible_dialog().force_close()
+        window.launch(record)
+        pump_until(lambda: not window.busy)
+        pump_until(lambda: (Path(record.install_dir) / "imported-result").exists())
+        assert not (original_app / "imported-result").exists()
+        window.run_job(lambda: window.installer.uninstall(record), lambda _: window.refresh(), "Removing imported fixture…")
+        pump_until(lambda: not window.busy)
+        assert window.stack.get_visible_child_name() == "empty" and original_run.is_file()
         window.about()
         pump_until(lambda: window.get_visible_dialog() is not None)
         window.get_visible_dialog().force_close()
@@ -471,7 +516,7 @@ def main():
         filters.append(Gtk.FileFilter(name="All files", patterns=["*"]))
         Gtk.FileDialog(title="Choose archive", filters=filters)
         window.close()
-        print("PASS: native window, empty/list views, review/drop handler, launcher guidance/helper rejection, light/dark compact review, responsive worker/main-thread completion, icon, install, inventory refresh, details, launch, update/replacement review, retained identity, rollback/menu, uninstall with backup, AppImage install/remove, About, file dialog APIs; V1.2 mocked source confirmation, no startup requests, manual check/statuses, explicit asset/download/install approvals, cancellation cleanup, online rollback; " + trash_result)
+        print("PASS: native window, empty/list views, review/drop handler, launcher guidance/helper rejection, light/dark compact review, responsive worker/main-thread completion, icon, install, inventory refresh, details, launch, update/replacement review, retained identity, rollback/menu, uninstall with backup, AppImage install/remove, V1.5 import action/read-only inspection/review/themes/copy/launch/uninstall/original preservation, About, file dialog APIs; V1.2 mocked source confirmation, no startup requests, manual check/statuses, explicit asset/download/install approvals, cancellation cleanup, online rollback; " + trash_result)
         return 0
 
 

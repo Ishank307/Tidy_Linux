@@ -12,6 +12,12 @@ Cleanup requires explicit scan and selection/confirmation; manually reviewed fol
 
 RPM upgrades/removal own only system payload and do not run TidyLinux operations in scriptlets. Checksums verify bytes relative to the checksum file, not publisher identity. Development RPMs are unsigned; maintainers must decide release signing and distribution policy before publication.
 
+## Existing application imports
+
+Imports are copy-only and user initiated. Owned regular files/directories are traversed with descriptor-relative no-follow opens, filesystem/depth/count/byte limits, identity/content snapshots, streaming copying and independent copy verification. All symbolic/hard links, privileged modes and special files are rejected. Protected system paths and managed storage cannot be imported. No original-source deletion or automatic discovery occurs. Programs/desktop entries are never executed for inspection. Static architecture/interpreter diagnostics cannot establish runtime compatibility.
+
+Import provenance is recorded in manifests without granting ownership of the original; it persists through updates. Legacy manifests remain readable. New-install journal mode rolls back uncommitted managed copies and retains committed imports. Ambiguous or corrupt recovery state is preserved. V1.5 manifests are not supported by older manager versions. See [import policy](IMPORTING.md) for remaining races, bounds and restrictions.
+
 ## Reporting vulnerabilities
 
 No private security reporting address has been established. Use GitHub's private vulnerability reporting feature **if the repository offers it**, otherwise open an issue requesting a private channel without exploit details or sensitive files. Do not assume ordinary issues are confidential. Remove credentials, personal paths, and private archives from reports.

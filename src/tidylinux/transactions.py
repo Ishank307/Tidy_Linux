@@ -150,10 +150,11 @@ class Replacement:
         self.journal = read_json(transaction / "journal.json")
         j = self.journal
         if (set(j) != {"schema", "app_id", "state", "old", "new", "retained"}
-                or type(j["schema"]) is not int or j["schema"] != 1 or not isinstance(j["app_id"], str)
+                or type(j["schema"]) is not int or j["schema"] not in {1, 2} or not isinstance(j["app_id"], str)
                 or not ID_PATTERN.fullmatch(j["app_id"])
                 or j["state"] not in {"staging", "prepared", "committed"}
-                or not isinstance(j["old"], str) or not re.fullmatch(r"[0-9a-f]{64}", j["old"])
+                or not ((j["schema"] == 1 and isinstance(j["old"], str) and re.fullmatch(r"[0-9a-f]{64}", j["old"]))
+                        or (j["schema"] == 2 and j["old"] is None and j["retained"] is None))
                 or any(v is not None and (not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v))
                        for v in (j["new"], j["retained"]))
                 or (j["state"] != "staging" and j["new"] is None)):
@@ -220,6 +221,26 @@ class Replacement:
                 raise TidyError("Unrecognized staged shortcut left untouched.")
             self.desktop_stage.unlink()
             sync(self.paths.desktops)
+        if j["schema"] == 2:
+            # New imports have no old installation. Only a sealed candidate with
+            # the journal digest can be rolled back; originals are never here.
+            if self.backup in found or (tx / "old") in found or (tx / "retained") in found:
+                raise TidyError("Unexpected import rollback data was preserved.")
+            if j["state"] == "committed":
+                if found.get(self.active) != j["new"]:
+                    raise TidyError("Committed import is missing; recovery needs review.")
+                self.publish_desktop(self.active)
+            else:
+                if self.active in found:
+                    if found[self.active] != j["new"] or (tx / "new") in found:
+                        raise TidyError("Ambiguous imported installation was preserved.")
+                    move(self.active, tx / "new")
+                if self.desktop.exists():
+                    self.desktop.unlink()
+                    sync(self.paths.desktops)
+            shutil.rmtree(tx)
+            sync(self.paths.transactions)
+            return
         if j["state"] == "committed":
             if found.get(self.active) != j["new"] or found.get(self.backup) != j["old"]:
                 raise TidyError("Committed installation or backup is missing; versions were preserved.")
@@ -252,7 +273,8 @@ def recover_transactions(paths: Paths) -> list[str]:
         try:
             transaction = Replacement(paths, directory)
             transaction.recover()
-            warnings.append(f"Recovered interrupted replacement for {transaction.journal['app_id']}.")
+            operation = "import" if transaction.journal["schema"] == 2 else "replacement"
+            warnings.append(f"Recovered interrupted {operation} for {transaction.journal['app_id']}.")
         except (OSError, ValueError, TypeError, TidyError) as exc:
             warnings.append(f"Recovery needs attention; all retained versions were preserved at {directory}: {exc}")
     return warnings

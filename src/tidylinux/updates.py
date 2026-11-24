@@ -188,6 +188,27 @@ class GitHubClient:
             return response
         raise TidyError("GitHub exceeded the redirect limit.")
 
+    def release(self, repository: str, *, requested=False, cancel=None):
+        if not requested:
+            raise TidyError("Resolving a release requires an explicit user action.")
+        repository = repository_url(repository)
+        repo = repository.removeprefix("https://github.com/")
+        started = time.monotonic()
+        with self._open(f"https://api.github.com/repos/{repo}/releases/latest", binary=False, cancel=cancel) as response:
+            content = bytearray()
+            while True:
+                check_cancel(cancel)
+                if time.monotonic() - started > 30:
+                    raise TidyError("The release check timed out.")
+                chunk = response.read1(min(65536, METADATA_LIMIT + 1 - len(content)))
+                if not chunk:
+                    break
+                content.extend(chunk)
+                if len(content) > METADATA_LIMIT:
+                    raise TidyError("GitHub release metadata exceeds the size limit.")
+        release = release_from_metadata(repository, json.loads(content), self.machine)
+        return release
+
     def check(self, record: AppRecord, repository: str, *, requested: bool = False,
               cancel: Event | None = None) -> CheckResult:
         if not requested:
@@ -195,20 +216,7 @@ class GitHubClient:
         repository = repository_url(repository)
         repo = repository.removeprefix("https://github.com/")
         try:
-            started = time.monotonic()
-            with self._open(f"https://api.github.com/repos/{repo}/releases/latest", binary=False, cancel=cancel) as response:
-                content = bytearray()
-                while True:
-                    check_cancel(cancel)
-                    if time.monotonic() - started > 30:
-                        raise TidyError("The release check timed out.")
-                    chunk = response.read1(min(65536, METADATA_LIMIT + 1 - len(content)))
-                    if not chunk:
-                        break
-                    content.extend(chunk)
-                    if len(content) > METADATA_LIMIT:
-                        raise TidyError("GitHub release metadata exceeds the size limit.")
-            release = release_from_metadata(repository, json.loads(content), self.machine)
+            release = self.release(repository, requested=True, cancel=cancel)
             check_cancel(cancel)
             old, new = numeric_version(record.version), numeric_version(release.tag)
             if old is None or new is None:
@@ -225,8 +233,8 @@ class GitHubClient:
             detail = str(exc) if isinstance(exc, TidyError) else "Network timeout, connection failure, or invalid release metadata. Try again manually."
             return CheckResult(record, "Unable to check", detail)
 
-    def download(self, paths: Paths, record: AppRecord, release: Release, asset: ReleaseAsset,
-                 *, confirmed: bool = False, cancel: Event | None = None,
+    def download(self, paths: Paths, record: AppRecord | None, release: Release, asset: ReleaseAsset,
+                 *, for_install: bool = False, confirmed: bool = False, cancel: Event | None = None,
                  progress: Progress | None = None) -> Downloaded:
         if not confirmed:
             raise TidyError("Downloading requires explicit confirmation after asset review.")
@@ -240,11 +248,17 @@ class GitHubClient:
             raise TidyError("Asset metadata or compatibility changed. Check again manually.")
         with paths.locked():
             require_recovered(paths)
-            if SourceStore(paths).read(record) != release.repository:
-                raise TidyError("The configured source changed. Check again before downloading.")
+            if record is None:
+                if not for_install:
+                    raise TidyError("Initial downloads require a catalog installation action.")
+                download_id = "tidylinux-" + uuid.uuid4().hex
+            else:
+                if SourceStore(paths).read(record) != release.repository:
+                    raise TidyError("The configured source changed. Check again before downloading.")
+                download_id = record.app_id
             directory = paths.downloads / ("download-" + uuid.uuid4().hex)
             directory.mkdir(mode=0o700)
-            atomic_write(directory / "download.json", json.dumps({"schema": 1, "app_id": record.app_id,
+            atomic_write(directory / "download.json", json.dumps({"schema": 1, "app_id": download_id,
                 "repository": release.repository, "asset_id": asset.asset_id, "name": asset.name,
                 "size": asset.size, "sha256": asset.sha256}).encode())
             sync(paths.downloads)
@@ -284,7 +298,7 @@ class GitHubClient:
                 raise TidyError("Downloaded asset changed during inspection.")
             check_cancel(cancel)
             sync(directory)
-            return Downloaded(record.app_id, release, asset, directory, inspection)
+            return Downloaded(download_id, release, asset, directory, inspection)
         except Exception as exc:
             discard_download(paths, directory)
             check_cancel(cancel)

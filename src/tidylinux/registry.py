@@ -70,12 +70,12 @@ class Paths:
                 raise TidyError(f"Managed directory must be private (mode 0700): {path}")
 
     @contextmanager
-    def locked(self):
+    def locked(self, *, wait=False):
         self.prepare()
         descriptor = os.open(self.root / "lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
         try:
             try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(descriptor, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
                 raise TidyError("Another TidyLinux operation is in progress. Try again shortly.") from exc
             yield
@@ -204,3 +204,8 @@ class Registry:
             except TidyError as exc:
                 warnings.append(str(exc))
         return sorted(records, key=lambda r: r.name.casefold()), warnings
+
+
+def external_app_storage(paths: Paths):
+    """Known user Flatpak stores are external ownership, never portable debris."""
+    return { (paths.data / "flatpak").resolve(), (Path.home() / ".local/share/flatpak").resolve() }

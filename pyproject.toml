@@ -23,4 +23,4 @@ testpaths = ["tests"]
 version = {attr = "tidylinux.__version__"}
 
 [tool.setuptools.package-data]
-"tidylinux.catalog" = ["apps.json"]
+"tidylinux.catalog" = ["apps.json", "icons/*.svg", "icons/*.txt", "icons/*.json"]

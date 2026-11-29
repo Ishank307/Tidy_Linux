@@ -20,7 +20,7 @@ from .desktop import desktop_content, digest, verify_desktop
 from .installer import fsync_file
 from .launchers import helper_reason
 from .models import AppRecord, Candidate, Inspection, TidyError
-from .registry import Registry
+from .registry import Registry, external_app_storage
 from .transactions import Replacement, atomic_write, move, require_recovered, seal, sync
 
 MAX_DEPTH = 12
@@ -90,7 +90,7 @@ class Importer:
             raise TidyError('Select a canonical path without symlinks.')
         # Imports are user data, never system installations or a whole home.
         protected = [Path(p) for p in ('/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc', '/var', '/proc', '/sys', '/dev', '/boot', '/opt', '/root', '/run')]
-        protected += [Path.home(), self.paths.root.resolve()]
+        protected += [Path.home(), self.paths.root.resolve(), *external_app_storage(self.paths)]
         for path in protected:
             if source == path or path.is_relative_to(source) or (source.is_relative_to(path) and path != Path.home()):
                 raise TidyError('System paths, managed storage and broad ancestor directories cannot be imported.')

@@ -21,7 +21,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "neovim.svg"
   },
   {
     "id": "python",
@@ -33,7 +35,7 @@
       "development"
     ],
     "publisher": "Fedora Project packaging",
-    "website": "https://packages.fedoraproject.org/pkgs/python3/python3/",
+    "website": "https://packages.fedoraproject.org/pkgs/python3.15/python3/",
     "architectures": [
       "x86_64"
     ],
@@ -44,7 +46,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "python.svg"
   },
   {
     "id": "nodejs",
@@ -57,7 +61,7 @@
       "web"
     ],
     "publisher": "Fedora Project packaging",
-    "website": "https://packages.fedoraproject.org/pkgs/nodejs/nodejs/",
+    "website": "https://packages.fedoraproject.org/pkgs/nodejs22/nodejs/",
     "architectures": [
       "x86_64"
     ],
@@ -68,7 +72,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "nodejs.svg"
   },
   {
     "id": "go",
@@ -91,7 +97,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "go.svg"
   },
   {
     "id": "rust",
@@ -114,7 +122,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "rust.svg"
   },
   {
     "id": "gcc",
@@ -137,7 +147,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "gcc.svg"
   },
   {
     "id": "gpp",
@@ -160,7 +172,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "gpp.svg"
   },
   {
     "id": "cmake",
@@ -183,7 +197,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "cmake.svg"
   },
   {
     "id": "git",
@@ -206,7 +222,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "git.svg"
   },
   {
     "id": "git-lfs",
@@ -229,7 +247,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "git-lfs.svg"
   },
   {
     "id": "github-cli",
@@ -252,7 +272,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "github-cli.svg"
   },
   {
     "id": "curl",
@@ -275,7 +297,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "curl.svg"
   },
   {
     "id": "ripgrep",
@@ -288,7 +312,7 @@
       "code"
     ],
     "publisher": "Fedora Project packaging",
-    "website": "https://packages.fedoraproject.org/pkgs/ripgrep/ripgrep/",
+    "website": "https://packages.fedoraproject.org/pkgs/rust-ripgrep/ripgrep/",
     "architectures": [
       "x86_64"
     ],
@@ -299,7 +323,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": ""
   },
   {
     "id": "jq",
@@ -322,7 +348,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": ""
   },
   {
     "id": "tmux",
@@ -345,7 +373,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "tmux.svg"
   },
   {
     "id": "podman",
@@ -368,7 +398,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "podman.svg"
   },
   {
     "id": "sqlite",
@@ -391,7 +423,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "sqlite.svg"
   },
   {
     "id": "postgresql",
@@ -404,7 +438,7 @@
       "psql"
     ],
     "publisher": "Fedora Project packaging",
-    "website": "https://packages.fedoraproject.org/pkgs/postgresql/postgresql/",
+    "website": "https://packages.fedoraproject.org/pkgs/postgresql18/postgresql/",
     "architectures": [
       "x86_64"
     ],
@@ -415,7 +449,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "postgresql.svg"
   },
   {
     "id": "meld",
@@ -439,7 +475,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "org.gnome.meld.desktop",
+    "icon": ""
   },
   {
     "id": "gimp",
@@ -462,7 +500,9 @@
         "source": "https://packages.fedoraproject.org/"
       }
     ],
-    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal."
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "org.gimp.GIMP.desktop",
+    "icon": "gimp.svg"
   },
   {
     "id": "bruno",
@@ -493,7 +533,9 @@
         "source": "https://dl.flathub.org/repo/"
       }
     ],
-    "note": "Choose GitHub AppImage or an already configured, signature-verified user Flathub remote. AppImages may require FUSE."
+    "note": "Choose GitHub AppImage or an already configured, signature-verified user Flathub remote. AppImages may require FUSE.",
+    "desktop_id": "com.usebruno.Bruno.desktop",
+    "icon": "bruno.svg"
   },
   {
     "id": "vscode",
@@ -506,14 +548,16 @@
       "python",
       "editor"
     ],
-    "publisher": "See official setup page",
+    "publisher": "Microsoft",
     "website": "https://code.visualstudio.com/docs/setup/linux",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Official Microsoft RPM repository/key setup requires separate trust. No repository is added here."
+    "note": "Official Microsoft RPM repository/key setup requires separate trust. No repository is added here.",
+    "desktop_id": "",
+    "icon": "vscode.svg"
   },
   {
     "id": "toolbox",
@@ -526,14 +570,16 @@
       "java",
       "ide"
     ],
-    "publisher": "See official setup page",
+    "publisher": "JetBrains",
     "website": "https://www.jetbrains.com/help/toolbox-app/installation.html",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Self-managed vendor setup and bundle compatibility are not automated."
+    "note": "Self-managed vendor setup and bundle compatibility are not automated.",
+    "desktop_id": "",
+    "icon": "toolbox.svg"
   },
   {
     "id": "antigravity",
@@ -545,14 +591,16 @@
       "code",
       "google"
     ],
-    "publisher": "See official setup page",
+    "publisher": "Google",
     "website": "https://antigravity.google/download",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Current vendor setup is instruction-only; no unsigned repository or unverified archive recipe is enabled."
+    "note": "Current vendor setup is instruction-only; no unsigned repository or unverified archive recipe is enabled.",
+    "desktop_id": "",
+    "icon": ""
   },
   {
     "id": "jupyter",
@@ -565,14 +613,16 @@
       "ai",
       "ml"
     ],
-    "publisher": "See official setup page",
+    "publisher": "Project Jupyter",
     "website": "https://jupyter.org/install",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Environment creation, dependencies and notebook services are not automated. System Python is not modified."
+    "note": "Environment creation, dependencies and notebook services are not automated. System Python is not modified.",
+    "desktop_id": "",
+    "icon": "jupyter.svg"
   },
   {
     "id": "ollama",
@@ -584,14 +634,16 @@
       "llm",
       "models"
     ],
-    "publisher": "See official setup page",
+    "publisher": "Ollama",
     "website": "https://docs.ollama.com/linux",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Service, models and GPU setup require review. Installer scripts are never executed here."
+    "note": "Service, models and GPU setup require review. Installer scripts are never executed here.",
+    "desktop_id": "",
+    "icon": "ollama.svg"
   },
   {
     "id": "miniforge",
@@ -602,16 +654,17 @@
       "python",
       "conda",
       "ai",
-      "mlflow",
-      "tensorboard"
+      "scientific python"
     ],
-    "publisher": "See official setup page",
+    "publisher": "conda-forge",
     "website": "https://github.com/conda-forge/miniforge",
     "architectures": [
       "x86_64",
       "aarch64"
     ],
     "recipes": [],
-    "note": "Environment manager installer scripts and environments are not automated."
+    "note": "Environment manager installer scripts and environments are not automated.",
+    "desktop_id": "",
+    "icon": "miniforge.svg"
   }
 ]

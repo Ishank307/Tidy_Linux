@@ -18,6 +18,14 @@ Imports are copy-only and user initiated. Owned regular files/directories are tr
 
 Import provenance is recorded in manifests without granting ownership of the original; it persists through updates. Legacy manifests remain readable. New-install journal mode rolls back uncommitted managed copies and retains committed imports. Ambiguous or corrupt recovery state is preserved. V1.5 manifests are not supported by older manager versions. See [import policy](IMPORTING.md) for remaining races, bounds and restrictions.
 
+## Catalog and native providers
+
+Catalog JSON has bounded typed metadata, exact package/ref/repository identifiers, public HTTPS sources and no executable commands. Search never fetches metadata. Native provider work requires explicit review, uses the existing worker, and never runs a shell or embeds passwords. PackageKit's signed-only simulations expose install/dependency-update plans from Fedora/updates; removals, downgrades and third-party dependency origins are refused, and the plan is rechecked before native Polkit authorization. No repository configuration or GPG policy is modified.
+
+User Flatpak transactions require an enabled exact Flathub URL with GPG verification. App/runtime commits and operation sizes are reviewed and must remain unchanged at install. New remotes, authenticators and web/basic-auth flows are not supported. Flatpak's own signature verification and TLS policy remain active. Native RPM/Flatpak files are never treated as portable-manager-owned bundles. Known user Flatpak storage roots are excluded from manual import and Cleanup too.
+
+Catalog AppImages use approved GitHub API/CDN destinations, bounded private downloads, digest/size/format checks and static ELF architecture verification. No asset is silently substituted. Catalog source linkage does not authenticate a publisher; source trust for future checks remains a separate confirmation. Provider state is rechecked to reduce duplicates; external package managers can still race with it. Hostile same-user mutation remains outside the isolation guarantees. Cancelling a native transaction may not stop an already committing package manager; refresh before retrying. No host driver or service setup is performed.
+
 ## Reporting vulnerabilities
 
 No private security reporting address has been established. Use GitHub's private vulnerability reporting feature **if the repository offers it**, otherwise open an issue requesting a private channel without exploit details or sensitive files. Do not assume ordinary issues are confidential. Remove credentials, personal paths, and private archives from reports.

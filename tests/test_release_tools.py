@@ -61,7 +61,8 @@ class ReleaseTests(TestCase):
             release.prepare('v1.5.0', self.output)
         self.assertEqual((self.output / package.name).read_bytes(), package.read_bytes())
         lines = (self.output / 'SHA256SUMS').read_text().splitlines()
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 1)
+        self.assertEqual((self.output / (package.name + '.sha256')).read_text(),(self.output / 'SHA256SUMS').read_text())
         for line in lines:
             checksum, name = line.split('  ')
             self.assertEqual(hashlib.sha256((self.output / name).read_bytes()).hexdigest(), checksum)

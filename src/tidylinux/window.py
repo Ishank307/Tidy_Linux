@@ -4,6 +4,8 @@ from pathlib import Path
 from threading import Lock
 from .cancellation import CancelEvent as Event
 import logging
+import os
+import shutil
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
@@ -61,6 +63,7 @@ class MainWindow(Adw.ApplicationWindow):
         header.pack_start(self.install_button)
         menu = Gio.Menu()
         menu.append("Import Existing App…", "win.import")
+        menu.append("Check for Updates", "win.check-updates")
         menu.append("Cleanup…", "win.cleanup")
         menu.append("About TidyLinux", "win.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main menu"))
@@ -71,18 +74,19 @@ class MainWindow(Adw.ApplicationWindow):
             action.connect("activate", callback)
             self.add_action(action)
         layout.append(header)
-        checks = Gtk.Box(halign=Gtk.Align.END)
-        checks.set_margin_end(12)
-        checks.set_margin_bottom(6)
-        self.check_button = Gtk.Button(label="Check for Updates", tooltip_text="Manually check linked GitHub release sources")
-        self.check_button.connect("clicked", self.online.check)
-        checks.append(self.check_button)
-        layout.append(checks)
+        self.content_stack = Gtk.Stack(vexpand=True)
+        switcher = Gtk.StackSwitcher(stack=self.content_stack, halign=Gtk.Align.CENTER)
+        switcher.set_margin_bottom(6)
+        layout.append(switcher)
         self.banner = Adw.Banner(title="", button_label="Details", revealed=False)
         self.banner.connect("button-clicked", lambda *_: self.message("Inventory needs attention", self.inventory_warning))
         layout.append(self.banner)
         self.stack = Gtk.Stack(vexpand=True)
-        layout.append(self.stack)
+        self.content_stack.add_titled(self.stack,"installed","Installed")
+        from .catalog.ui import Discover
+        self.discover = Discover(self)
+        self.content_stack.add_titled(self.discover.widget,"discover","Discover")
+        layout.append(self.content_stack)
         empty = Adw.StatusPage(icon_name="package-x-generic-symbolic", title="No apps installed yet",
                               description="Choose or drop an archive or AppImage to get started.")
         choose = Gtk.Button(label="Choose App", halign=Gtk.Align.CENTER)
@@ -130,7 +134,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.cancellable = cancellable
         self.cancel = Event()
         self.install_button.set_sensitive(False)
-        self.check_button.set_sensitive(False)
+        self.lookup_action("check-updates").set_enabled(False)
         dialog = Adw.Dialog(title=title, content_width=340, can_close=False)
         box = margins(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18), 24)
         box.append(label(title, "title-3"))
@@ -170,7 +174,7 @@ class MainWindow(Adw.ApplicationWindow):
             dialog.force_close()
             self.busy = False
             self.install_button.set_sensitive(True)
-            self.check_button.set_sensitive(bool(self.records))
+            self.lookup_action("check-updates").set_enabled(bool(self.records))
             try:
                 result = future.result()
             except Cancelled as exc:
@@ -194,7 +198,7 @@ class MainWindow(Adw.ApplicationWindow):
     def show_inventory(self, result):
         records, warnings = result
         self.records, self.inventory_warnings = records, warnings
-        self.check_button.set_sensitive(bool(records) and not self.busy)
+        self.lookup_action("check-updates").set_enabled(bool(records) and not self.busy)
         while child := self.rows.get_first_child():
             self.rows.remove(child)
         for record in records:
@@ -227,7 +231,8 @@ class MainWindow(Adw.ApplicationWindow):
             menu_actions = [("Update…", self.choose_update), ("Update Source…", self.online.configure)]
             if record.app_id in self.installer.registry.rollback_ids:
                 menu_actions.append(("Roll Back…", self.confirm_rollback))
-            menu_actions.extend((("Launch", self.launch), ("Details", self.details),
+            menu_actions.extend((("Launch", self.launch), ("Terminal Command…", self.terminal_command),
+                                 ("Details", self.details),
                                  ("Uninstall…", self.confirm_uninstall)))
             for text, callback in menu_actions:
                 button = Gtk.Button(label=text)
@@ -413,6 +418,10 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def installed(self, record, operation="installed", *, managed_download=False):
+        if record.catalog_id and self.discover.service is not None:
+            from .catalog.providers import State
+            self.discover.states[record.catalog_id] = (State('Installed through TidyLinux',record=record),)
+            self.discover.render()
         self.toast(f"{record.name} {operation}")
         dialog = Adw.Dialog(title=f"Application {operation}", content_width=400)
         box = margins(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), 24)
@@ -442,6 +451,70 @@ class MainWindow(Adw.ApplicationWindow):
     def launch(self, record):
         self.run_job(lambda: self.installer.launch(record), lambda _: self.toast(f"Started {record.name}"),
                      "Launching application…", False)
+
+    def terminal_command(self, record):
+        terminal = self.installer.terminal
+
+        def present(status):
+            saved, enabled = status
+            dialog = Adw.AlertDialog(heading=f"Terminal command for {record.name}")
+            name = Gtk.Entry(text=saved or Path(record.executable).name)
+            name.set_editable(not saved)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            box.append(name)
+            resolution = label("")
+            box.append(resolution)
+            dialog.set_extra_child(box)
+            dialog.add_response("cancel", "Cancel")
+            if saved:
+                dialog.add_response("remove", "Remove Command")
+            if not enabled:
+                dialog.add_response("enable", "Enable Command")
+                dialog.set_response_appearance("enable", Adw.ResponseAppearance.SUGGESTED)
+            dialog.set_close_response("cancel")
+
+            def describe(*_):
+                command = name.get_text()
+                valid = terminal.valid_name(command)
+                if not enabled:
+                    dialog.set_response_enabled("enable", valid)
+                if not valid:
+                    resolution.set_text("Enter a command name, such as code.")
+                    return
+                link = terminal.bin_dir / command
+                existing = shutil.which(command)
+                text = f"{link}\n"
+                if existing and Path(existing) != link:
+                    text += f"The current PATH finds {existing}.\n"
+                if enabled:
+                    text += "This command follows the active TidyLinux version."
+                else:
+                    text += "When ~/.local/bin comes first in PATH, this command opens the TidyLinux version."
+                resolution.set_text(text)
+
+            def complete(link):
+                active = shutil.which(link.name)
+                if active and Path(os.path.abspath(active)) == link:
+                    self.toast(f"{link.name} is ready. Open a new terminal if your shell cached the old path.")
+                else:
+                    self.message("Command enabled", f"{link}\n\nPut {link.parent} before other locations in your shell's PATH to use {link.name}.")
+
+            def respond(_, response):
+                if response == "enable":
+                    command = name.get_text()
+                    self.run_job(lambda: terminal.enable(record, command), complete,
+                                 "Enabling terminal command…", False)
+                elif response == "remove":
+                    self.run_job(lambda: terminal.disable(record),
+                                 lambda _: self.toast(f"Removed {saved}"),
+                                 "Removing terminal command…", False)
+
+            name.connect("changed", describe)
+            describe()
+            dialog.connect("response", respond)
+            dialog.present(self)
+
+        self.run_job(lambda: terminal.status(record), present, "Checking terminal command…", False)
 
     def details(self, record):
         result = self.update_results.get(record.app_id)

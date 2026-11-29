@@ -1,0 +1,140 @@
+{
+  "neovim": {
+    "file": "neovim.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/neovim/neovim-original.svg",
+    "sha256": "64ce80cdfde0a0e0b65d4ad61655ca106bd00419e45f14f49cf8bfbc4f18fd70"
+  },
+  "python": {
+    "file": "python.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/python/python-original.svg",
+    "sha256": "71493b4a732f0532b3a03a7a95da3ee11a65766367c8303b901ffbe7bf91a3a2"
+  },
+  "nodejs": {
+    "file": "nodejs.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/nodejs/nodejs-original.svg",
+    "sha256": "3218687c5ea24a4d4c0a33dc5c287da38c33a72dcfe9382469d7ce4e0bf661fb"
+  },
+  "go": {
+    "file": "go.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/go/go-original.svg",
+    "sha256": "2d4558b96d3ec71d0d922a62668cb2ea5a5d83ed7d4caf6b0479b3266f795a2f"
+  },
+  "rust": {
+    "file": "rust.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/rust/rust-original.svg",
+    "sha256": "16c6c6a98e990944fc5e1cc64cc8fc7b8be3a662ec4ee7951b7995d2e52f5e12"
+  },
+  "gcc": {
+    "file": "gcc.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/gcc/gcc-original.svg",
+    "sha256": "1523bb21deb8bca817f94c595b4f6a273fa82ad8e4497e9c0f71d5ae32dca2ea"
+  },
+  "gpp": {
+    "file": "gpp.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/cplusplus/cplusplus-original.svg",
+    "sha256": "7ff8253551235e3a6b002a7c2bd6e3190d85113a64fcb40f2254473caeb025d4"
+  },
+  "cmake": {
+    "file": "cmake.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/cmake/cmake-original.svg",
+    "sha256": "c3a8a666d1ceaa0ab92e8d267c3e03e56a62a73c84a6722c92b23e79886f99b4"
+  },
+  "git": {
+    "file": "git.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/git/git-original.svg",
+    "sha256": "717a57ea97bf7e86de721dab3e68afac66332a10676d5c9abce4ae6a5a9c9983"
+  },
+  "git-lfs": {
+    "file": "git-lfs.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/git/git-original.svg",
+    "sha256": "717a57ea97bf7e86de721dab3e68afac66332a10676d5c9abce4ae6a5a9c9983"
+  },
+  "github-cli": {
+    "file": "github-cli.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/github/github-original.svg",
+    "sha256": "45262793de6292206a895ed63593cdb1eaed82074173f7f4b5bdb3e427ca805a"
+  },
+  "curl": {
+    "file": "curl.svg",
+    "collection": "Simple Icons",
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/curl.svg",
+    "sha256": "c37cfad781cc0b3df5fba385820cba9ca95488cfa5ea04af47c187fc3bd93bad"
+  },
+  "tmux": {
+    "file": "tmux.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/tmux/tmux-original.svg",
+    "sha256": "de4a1fa14692be959fbd748cb86920be1f522ce67e1d498f42489cd0a8e3c0e5"
+  },
+  "podman": {
+    "file": "podman.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/podman/podman-original.svg",
+    "sha256": "d5405e720d60316462b27597ff396bf138286b39cda4fa7095bcc450c96819b7"
+  },
+  "sqlite": {
+    "file": "sqlite.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/sqlite/sqlite-original.svg",
+    "sha256": "2b91c30887d3602479ba845cc012ef6ae577fba71eb96705a05b12e35d2c5e7e"
+  },
+  "postgresql": {
+    "file": "postgresql.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/postgresql/postgresql-original.svg",
+    "sha256": "f220a436258ed014c512ba4f9c0de6b9e5c2c4b55331a0a29f8c7a1a12c36443"
+  },
+  "gimp": {
+    "file": "gimp.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/gimp/gimp-original.svg",
+    "sha256": "a87b37988cfcbc067ef13c54496a40ba737b557fa6a841629c183ffe2140ea77"
+  },
+  "bruno": {
+    "file": "bruno.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/bruno/bruno-original.svg",
+    "sha256": "d14c9bd292dcc5a8608a61fe8c6058b289fdf120f2b4581f396999d867086568"
+  },
+  "vscode": {
+    "file": "vscode.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/vscode/vscode-original.svg",
+    "sha256": "503d580c442a7071aae180d9b4766e312e4600bf0e9d842b30f56d0e614eceb8"
+  },
+  "toolbox": {
+    "file": "toolbox.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/jetbrains/jetbrains-original.svg",
+    "sha256": "bdb59bef1e6569cdefdc5ade07443dd1e5702f73866a08f7ca91b056834cbfa5"
+  },
+  "jupyter": {
+    "file": "jupyter.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/jupyter/jupyter-original.svg",
+    "sha256": "9b246fe756a3b600f68a7af1f17702033a1cdb6417da3a9f695337f584b5d545"
+  },
+  "ollama": {
+    "file": "ollama.svg",
+    "collection": "Devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/ollama/ollama-original.svg",
+    "sha256": "3f0c9f16aa6417078148e98df28bd056235d22594d1b1b44cd56aa575974c5a8"
+  },
+  "miniforge": {
+    "file": "miniforge.svg",
+    "collection": "Simple Icons",
+    "url": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/condaforge.svg",
+    "sha256": "a7dc6cd49e7193757f127924ce86b6e1e704b7e542984f6078cb239f58c5cb28"
+  }
+}

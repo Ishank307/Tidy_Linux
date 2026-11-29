@@ -18,6 +18,7 @@ from .desktop import desktop_content, digest, verify_desktop
 from .models import AppRecord, Inspection, TidyError
 from .launchers import helper_reason
 from .registry import Paths, Registry
+from .terminal import TerminalCommands, managed_executable
 from .transactions import (atomic_write, move, replace_installation, require_recovered, seal,
                            validate_version)
 
@@ -41,6 +42,7 @@ class Installer:
     def __init__(self, paths: Paths | None = None, limits: Limits = Limits()):
         self.paths = paths or Paths.default()
         self.registry = Registry(self.paths)
+        self.terminal = TerminalCommands(self.paths)
         self.limits = limits
 
     def install(self, inspection: Inspection, executable: str, name: str, version: str = "",
@@ -193,10 +195,8 @@ class Installer:
         with self.paths.locked():
             require_recovered(self.paths)
             current = self.registry.load(self.paths.apps / record.app_id)
-            executable = Path(current.install_dir) / current.executable
             try:
-                if not executable.is_file() or executable.is_symlink() or not executable.resolve().is_relative_to(Path(current.install_dir).resolve()):
-                    raise TidyError("Executable is missing or unsafe. Reinstall the application.")
+                executable = managed_executable(current)
                 process = subprocess.Popen([str(executable)], cwd=executable.parent,
                                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                            stderr=subprocess.DEVNULL, start_new_session=True)
@@ -238,8 +238,9 @@ class Installer:
                         backup.rename(tombstone / "rollback")
                     if has_source:
                         source_metadata.rename(tombstone / "source.json")
-                    desktop.unlink(missing_ok=True)
-                except OSError:
+                    with self.terminal.retire(current, tombstone):
+                        desktop.unlink(missing_ok=True)
+                except (OSError, TidyError):
                     (tombstone / "bundle").rename(directory)
                     if (tombstone / "rollback").exists():
                         (tombstone / "rollback").rename(backup)
@@ -251,6 +252,8 @@ class Installer:
                     shutil.rmtree(tombstone / "rollback")
                 if has_source:
                     (tombstone / "source.json").unlink()
+                if (tombstone / "terminal").exists():
+                    shutil.rmtree(tombstone / "terminal")
             finally:
                 if not any(tombstone.iterdir()):
                     tombstone.rmdir()

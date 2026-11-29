@@ -27,6 +27,7 @@ class Plan:
     targets: tuple
     detail: str
     release: object = None
+    changes: tuple = ()
 
 
 @contextmanager
@@ -80,15 +81,34 @@ class DnfProvider:
         error = result.get_error_code()
         if error:
             raise TidyError(f'PackageKit failed: {error.get_details()}')
+        if result.get_exit_code() != packagekit().ExitEnum.SUCCESS:
+            raise TidyError('PackageKit did not report success; recheck local state.')
         return result
+
+    def simulate(self, client, targets, token):
+        Pk = packagekit()
+        flags = (1 << int(Pk.TransactionFlagEnum.ONLY_TRUSTED)) | (1 << int(Pk.TransactionFlagEnum.SIMULATE))
+        result = self.result(client.install_packages(flags,list(targets),token,lambda *_: None,None))
+        changes = []
+        for package in result.get_package_array():
+            parts = package.get_id().split(';')
+            info = package.get_info()
+            if (len(parts)!=4 or parts[2] not in {host_arch(),'noarch'} or parts[3] not in {'fedora','updates'}
+                    or info not in {Pk.InfoEnum.INSTALLING,Pk.InfoEnum.UPDATING}):
+                raise TidyError('The solver proposes removals, downgrades or changes outside Fedora/updates. Use system Software/DNF for this transaction.')
+            changes.append((package.get_id(),'Install' if info==Pk.InfoEnum.INSTALLING else 'Update dependency'))
+        changes = tuple(sorted(set(changes)))
+        if not changes or len(changes)>200 or not all(any(change[0]==target for change in changes) for target in targets):
+            raise TidyError('PackageKit did not provide a complete bounded dependency plan.')
+        return changes
 
     def prepare(self, app, recipe, cancel=None, progress=None):
         Pk = packagekit()
         with operation(cancel) as token:
             client = Pk.Client.new()
             client.set_interactive(False)
-            result = self.result(client.resolve((1 << int(Pk.FilterEnum.NEWEST)) | (1 << int(Pk.FilterEnum.ARCH)),
-                                                [recipe.target], token, None, None))
+            result = self.result(client.resolve((1 << int(Pk.FilterEnum.NEWEST)) | (1 << int(Pk.FilterEnum.ARCH)) | (1 << int(Pk.FilterEnum.NOT_INSTALLED)),
+                                                [recipe.target], token, lambda *_: None, None))
             choices = []
             for package in result.get_package_array():
                 parts = package.get_id().split(';')
@@ -101,17 +121,26 @@ class DnfProvider:
             if len(choices) != 1:
                 raise TidyError('Multiple Fedora candidates were returned; resolve through system Software/DNF.')
             parts = choices[0]
+            changes = self.simulate(client,(';'.join(parts),),token)
             return Plan(app.app_id,recipe,parts[1],parts[2],None,(';'.join(parts),),
-                        'PackageKit with Polkit authorization. Only trusted signed packages. Dependencies may be installed/updated by the system solver. No repositories are added. Updates/removal belong to DNF; TidyLinux rollback does not apply.')
+                        'PackageKit with Polkit authorization. Only trusted signed packages from Fedora/updates. Reviewed dependencies may be installed/updated; removals and downgrades are refused. No repositories are added. Updates/removal belong to DNF; TidyLinux rollback does not apply.',changes=changes)
 
     def install(self, plan, *, approved=False, cancel=None, progress=None):
         if not approved:
             raise TidyError('Installation requires explicit approval.')
         if self.state(plan.recipe).status != 'Not installed':
             raise TidyError('Package state changed or is unknown; refresh before installing.')
+        if len(plan.targets) != 1 or not isinstance(plan.targets[0],str):
+            raise TidyError('Invalid package plan.')
+        parts = plan.targets[0].split(';')
+        if len(parts) != 4 or parts[0] != plan.recipe.target or parts[2] not in {host_arch(),'noarch'} or parts[3] not in {'fedora','updates'}:
+            raise TidyError('Unapproved package source/architecture; review again.')
         Pk = packagekit()
         with operation(cancel, 1800) as token:
             client = Pk.Client.new()
+            client.set_interactive(False)
+            if self.simulate(client,plan.targets,token) != plan.changes:
+                raise TidyError('The dependency plan changed since review. Review again before authorization.')
             client.set_interactive(True)  # Native Polkit agent; never root GUI.
             def changed(value, kind, data=None):
                 if cancel and cancel.is_set():
@@ -158,14 +187,22 @@ class FlatpakProvider:
         transaction = F.Transaction.new_for_installation(installation,token)
         transaction.set_no_interaction(True)
         transaction.connect('add-new-remote', lambda *_: False)
-        transaction.connect('install-authenticator', lambda *_: False)
+        transaction.connect('install-authenticator', lambda *_: None)
+        transaction.connect('choose-remote-for-ref',lambda tx,owner,ref,remotes: remotes.index('flathub') if 'flathub' in remotes else -1)
+        transaction.connect('basic-auth-start',lambda *_: False)
+        transaction.connect('webflow-start',lambda *_: False)
         transaction.add_install('flathub',ref,None)
         return transaction
 
     @staticmethod
     def targets(transaction):
         result = []
-        for op in transaction.get_operations():
+        operations = transaction.get_operations()
+        if len(operations) > 200:
+            raise TidyError('Flatpak transaction exceeds the review limit.')
+        for op in operations:
+            if op.get_operation_type() not in {flatpak().TransactionOperationType.INSTALL,flatpak().TransactionOperationType.UPDATE}:
+                raise TidyError('Removal/rebase operations are not authorized by this installation.')
             if op.get_remote() != 'flathub' or not re.fullmatch(r'[a-f0-9]{64}',op.get_commit() or ''):
                 raise TidyError('Transaction requests a different remote or unverified commit; refused.')
             result.append((op.get_ref(),op.get_commit(),op.get_download_size(),op.get_installed_size()))
@@ -178,7 +215,10 @@ class FlatpakProvider:
             transaction = self.transaction(installation,recipe,ref.format_ref(),token)
             captured = []
             def ready(tx):
-                captured.append(self.targets(tx))
+                try:
+                    captured.append(self.targets(tx))
+                except Exception:
+                    return False
                 return False  # Resolve the plan only. No deployment/download.
             transaction.connect('ready', ready)
             try:
@@ -189,7 +229,7 @@ class FlatpakProvider:
             if not captured or not captured[0]:
                 raise TidyError('Flatpak did not return a reviewable installation plan.')
             return Plan(app.app_id,recipe,ref.get_commit()[:12],host_arch(),sum(t[2] for t in captured[0]),captured[0],
-                        'User Flatpak / existing Flathub remote. Includes listed runtimes/related refs. No new remotes or authenticators. Flatpak manages updates/removal; TidyLinux rollback does not apply.')
+                        'User Flatpak / existing Flathub remote. Includes listed runtimes/related refs. No new remotes or authenticators. Flatpak manages updates/removal; TidyLinux rollback does not apply. Standard Flatpak sandbox support is required; restricted containers can fail and leave installed runtimes.')
 
     def install(self, plan, *, approved=False, cancel=None, progress=None):
         if not approved:
@@ -200,18 +240,30 @@ class FlatpakProvider:
             F, installation = self.remote(token)
             app_ref = f'app/{plan.recipe.target}/{plan.architecture}/stable'
             transaction = self.transaction(installation,plan.recipe,app_ref,token)
+            rejected = []
             def ready(tx):
-                if self.targets(tx) != plan.targets:
-                    raise TidyError('Flatpak plan changed since review; review again.')
-                return True
+                try:
+                    if self.targets(tx) != plan.targets:
+                        rejected.append('Flatpak plan changed since review; review again.')
+                        return False
+                    return True
+                except Exception as exc:
+                    rejected.append(str(exc))
+                    return False
             transaction.connect('ready', ready)
             def new_operation(tx, op, value):
                 def changed(value):
                     if progress:
-                        progress('Flatpak: ' + value.get_status(), value.get_progress() / 100)
+                        progress('Flatpak: ' + value.get_status(), -1 if value.get_is_estimating() else value.get_progress() / 100)
                 value.connect('changed', changed)
             transaction.connect('new-operation',new_operation)
-            transaction.run(token)
+            try:
+                if not transaction.run(token):
+                    raise TidyError('Flatpak did not complete the installation.')
+            except Exception as exc:
+                if rejected:
+                    raise TidyError(rejected[0]) from exc
+                raise
         if self.state(plan.recipe).status != 'Installed through Flatpak':
             raise TidyError('Flatpak did not confirm installed state; refresh before retrying.')
         return 'Completed: installed through user Flatpak. Launch it from GNOME Applications.'

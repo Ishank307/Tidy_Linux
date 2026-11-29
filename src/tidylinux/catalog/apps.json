@@ -1,0 +1,670 @@
+[
+  {
+    "id": "neovim",
+    "name": "Neovim",
+    "description": "Extensible terminal editor",
+    "category": "Editors & IDEs",
+    "keywords": [
+      "vim",
+      "code",
+      "editor"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/neovim/neovim/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "neovim",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "neovim.svg"
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "description": "Fedora system Python runtime; no pip environment changes",
+    "category": "Programming Languages",
+    "keywords": [
+      "python",
+      "development"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/python3.15/python3/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "python3",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "python.svg"
+  },
+  {
+    "id": "nodejs",
+    "name": "Node.js",
+    "description": "JavaScript runtime",
+    "category": "Programming Languages",
+    "keywords": [
+      "javascript",
+      "node",
+      "web"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/nodejs22/nodejs/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "nodejs",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "nodejs.svg"
+  },
+  {
+    "id": "go",
+    "name": "Go",
+    "description": "Go language compiler and tools",
+    "category": "Programming Languages",
+    "keywords": [
+      "golang",
+      "compiler"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/golang/golang/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "golang",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "go.svg"
+  },
+  {
+    "id": "rust",
+    "name": "Rust",
+    "description": "Rust compiler from Fedora; not rustup",
+    "category": "Programming Languages",
+    "keywords": [
+      "rust",
+      "compiler"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/rust/rust/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "rust",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "rust.svg"
+  },
+  {
+    "id": "gcc",
+    "name": "GCC",
+    "description": "GNU C compiler",
+    "category": "Programming Languages",
+    "keywords": [
+      "c",
+      "compiler"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/gcc/gcc/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "gcc",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "gcc.svg"
+  },
+  {
+    "id": "gpp",
+    "name": "G++",
+    "description": "GNU C++ compiler",
+    "category": "Programming Languages",
+    "keywords": [
+      "c++",
+      "compiler"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/gcc/gcc-c++/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "gcc-c++",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "gpp.svg"
+  },
+  {
+    "id": "cmake",
+    "name": "CMake",
+    "description": "Cross-platform build system",
+    "category": "Developer Tools",
+    "keywords": [
+      "build",
+      "c++"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/cmake/cmake/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "cmake",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "cmake.svg"
+  },
+  {
+    "id": "git",
+    "name": "Git",
+    "description": "Distributed version control",
+    "category": "Developer Tools",
+    "keywords": [
+      "version control",
+      "code"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/git/git/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "git",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "git.svg"
+  },
+  {
+    "id": "git-lfs",
+    "name": "Git LFS",
+    "description": "Large file support for Git",
+    "category": "Developer Tools",
+    "keywords": [
+      "version control",
+      "large files"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/git-lfs/git-lfs/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "git-lfs",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "git-lfs.svg"
+  },
+  {
+    "id": "github-cli",
+    "name": "GitHub CLI",
+    "description": "GitHub from your terminal",
+    "category": "Developer Tools",
+    "keywords": [
+      "gh",
+      "pull requests"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/gh/gh/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "gh",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "github-cli.svg"
+  },
+  {
+    "id": "curl",
+    "name": "curl",
+    "description": "Transfer data using URLs",
+    "category": "Developer Tools",
+    "keywords": [
+      "http",
+      "api"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/curl/curl/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "curl",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "curl.svg"
+  },
+  {
+    "id": "ripgrep",
+    "name": "ripgrep",
+    "description": "Fast text search",
+    "category": "Developer Tools",
+    "keywords": [
+      "rg",
+      "search",
+      "code"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/rust-ripgrep/ripgrep/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "ripgrep",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": ""
+  },
+  {
+    "id": "jq",
+    "name": "jq",
+    "description": "Command-line JSON processor",
+    "category": "Developer Tools",
+    "keywords": [
+      "json",
+      "api"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/jq/jq/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "jq",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": ""
+  },
+  {
+    "id": "tmux",
+    "name": "tmux",
+    "description": "Terminal multiplexer",
+    "category": "Developer Tools",
+    "keywords": [
+      "terminal",
+      "session"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/tmux/tmux/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "tmux",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "tmux.svg"
+  },
+  {
+    "id": "podman",
+    "name": "Podman",
+    "description": "Daemonless container engine; no service enabled by TidyLinux",
+    "category": "Containers & Virtualization",
+    "keywords": [
+      "docker",
+      "containers"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/podman/podman/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "podman",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "podman.svg"
+  },
+  {
+    "id": "sqlite",
+    "name": "SQLite utilities",
+    "description": "Embedded SQL database command line",
+    "category": "API & Database Tools",
+    "keywords": [
+      "database",
+      "sql"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/sqlite/sqlite/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "sqlite",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "sqlite.svg"
+  },
+  {
+    "id": "postgresql",
+    "name": "PostgreSQL client",
+    "description": "PostgreSQL client tools; not a database server",
+    "category": "API & Database Tools",
+    "keywords": [
+      "database",
+      "sql",
+      "psql"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/postgresql18/postgresql/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "postgresql",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "",
+    "icon": "postgresql.svg"
+  },
+  {
+    "id": "meld",
+    "name": "Meld",
+    "description": "Compare and merge source files",
+    "category": "Productivity & Utilities",
+    "keywords": [
+      "diff",
+      "git",
+      "merge"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/meld/meld/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "meld",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "org.gnome.meld.desktop",
+    "icon": ""
+  },
+  {
+    "id": "gimp",
+    "name": "GIMP",
+    "description": "Image editing",
+    "category": "Productivity & Utilities",
+    "keywords": [
+      "graphics",
+      "images"
+    ],
+    "publisher": "Fedora Project packaging",
+    "website": "https://packages.fedoraproject.org/pkgs/gimp/gimp/",
+    "architectures": [
+      "x86_64"
+    ],
+    "recipes": [
+      {
+        "provider": "dnf",
+        "target": "gimp",
+        "source": "https://packages.fedoraproject.org/"
+      }
+    ],
+    "note": "Signed Fedora packages via PackageKit/Polkit. DNF owns updates and removal. CLI tools are used from your terminal.",
+    "desktop_id": "org.gimp.GIMP.desktop",
+    "icon": "gimp.svg"
+  },
+  {
+    "id": "bruno",
+    "name": "Bruno",
+    "description": "Offline API client",
+    "category": "API & Database Tools",
+    "keywords": [
+      "api",
+      "postman",
+      "http",
+      "rest"
+    ],
+    "publisher": "Bruno",
+    "website": "https://www.usebruno.com/downloads",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [
+      {
+        "provider": "github",
+        "target": "usebruno/bruno",
+        "source": "https://github.com/usebruno/bruno"
+      },
+      {
+        "provider": "flatpak",
+        "target": "com.usebruno.Bruno",
+        "source": "https://dl.flathub.org/repo/"
+      }
+    ],
+    "note": "Choose GitHub AppImage or an already configured, signature-verified user Flathub remote. AppImages may require FUSE.",
+    "desktop_id": "com.usebruno.Bruno.desktop",
+    "icon": "bruno.svg"
+  },
+  {
+    "id": "vscode",
+    "name": "Visual Studio Code",
+    "description": "Microsoft code editor",
+    "category": "Editors & IDEs",
+    "keywords": [
+      "code",
+      "vscode",
+      "python",
+      "editor"
+    ],
+    "publisher": "Microsoft",
+    "website": "https://code.visualstudio.com/docs/setup/linux",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Official Microsoft RPM repository/key setup requires separate trust. No repository is added here.",
+    "desktop_id": "",
+    "icon": "vscode.svg"
+  },
+  {
+    "id": "toolbox",
+    "name": "JetBrains Toolbox",
+    "description": "Vendor-managed IDE launcher",
+    "category": "Editors & IDEs",
+    "keywords": [
+      "pycharm",
+      "intellij",
+      "java",
+      "ide"
+    ],
+    "publisher": "JetBrains",
+    "website": "https://www.jetbrains.com/help/toolbox-app/installation.html",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Self-managed vendor setup and bundle compatibility are not automated.",
+    "desktop_id": "",
+    "icon": "toolbox.svg"
+  },
+  {
+    "id": "antigravity",
+    "name": "Antigravity IDE",
+    "description": "Google developer environment",
+    "category": "Editors & IDEs",
+    "keywords": [
+      "ai",
+      "code",
+      "google"
+    ],
+    "publisher": "Google",
+    "website": "https://antigravity.google/download",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Current vendor setup is instruction-only; no unsigned repository or unverified archive recipe is enabled.",
+    "desktop_id": "",
+    "icon": ""
+  },
+  {
+    "id": "jupyter",
+    "name": "JupyterLab / Notebook",
+    "description": "Python notebooks in isolated environments",
+    "category": "AI & Machine Learning",
+    "keywords": [
+      "python",
+      "notebook",
+      "ai",
+      "ml"
+    ],
+    "publisher": "Project Jupyter",
+    "website": "https://jupyter.org/install",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Environment creation, dependencies and notebook services are not automated. System Python is not modified.",
+    "desktop_id": "",
+    "icon": "jupyter.svg"
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama",
+    "description": "Local model runtime and service",
+    "category": "AI & Machine Learning",
+    "keywords": [
+      "ai",
+      "llm",
+      "models"
+    ],
+    "publisher": "Ollama",
+    "website": "https://docs.ollama.com/linux",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Service, models and GPU setup require review. Installer scripts are never executed here.",
+    "desktop_id": "",
+    "icon": "ollama.svg"
+  },
+  {
+    "id": "miniforge",
+    "name": "Miniforge",
+    "description": "Conda environments for scientific Python",
+    "category": "AI & Machine Learning",
+    "keywords": [
+      "python",
+      "conda",
+      "ai",
+      "scientific python"
+    ],
+    "publisher": "conda-forge",
+    "website": "https://github.com/conda-forge/miniforge",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ],
+    "recipes": [],
+    "note": "Environment manager installer scripts and environments are not automated.",
+    "desktop_id": "",
+    "icon": "miniforge.svg"
+  }
+]

@@ -47,6 +47,10 @@ class AppRecord:
     desktop_checksum: str
     installed_size: int
     schema: int = 1
+    source_kind: str = "archive"
+    import_origin: str = ""
+    import_checksum: str = ""
+    catalog_id: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)

@@ -21,7 +21,7 @@ started = time.monotonic()
 passed = []
 
 
-def finish():
+def check_window():
     window = app.get_active_window()
     if time.monotonic() - started > 15:
         app.quit()
@@ -31,9 +31,32 @@ def finish():
     assert len(window.records) == 1
     assert window.get_width() > 0
     assert window.records[0].version == '2'
+    from tidylinux.catalog import load_catalog,search
+    assert len(load_catalog()) == 27 and search(load_catalog(),'code')
+    window.discover.search.set_text('python')
+    row=window.discover.rows.get_first_child()
+    assert row is not None
+    def descendants(widget):
+        yield widget
+        child=widget.get_first_child()
+        while child:
+            yield from descendants(child)
+            child=child.get_next_sibling()
+    logo=next(w for w in descendants(row) if hasattr(w,'get_paintable') and w.get_tooltip_text()=='Python')
+    assert logo.get_paintable() is not None
     passed.append(True)
     window.close()
     return False
+
+
+def finish():
+    try:
+        return check_window()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        app.quit()
+        return False
 
 
 with patch('tidylinux.updates.build_opener', side_effect=AssertionError('Startup network forbidden')), \

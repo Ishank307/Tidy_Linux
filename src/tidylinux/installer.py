@@ -6,6 +6,7 @@ from threading import Event
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -17,7 +18,8 @@ from .desktop import desktop_content, digest, verify_desktop
 from .models import AppRecord, Inspection, TidyError
 from .launchers import helper_reason
 from .registry import Paths, Registry
-from .transactions import (move, replace_installation, require_recovered, seal,
+from .terminal import TerminalCommands, managed_executable
+from .transactions import (atomic_write, move, replace_installation, require_recovered, seal,
                            validate_version)
 
 
@@ -40,10 +42,11 @@ class Installer:
     def __init__(self, paths: Paths | None = None, limits: Limits = Limits()):
         self.paths = paths or Paths.default()
         self.registry = Registry(self.paths)
+        self.terminal = TerminalCommands(self.paths)
         self.limits = limits
 
     def install(self, inspection: Inspection, executable: str, name: str, version: str = "",
-                cancel: Event | None = None) -> AppRecord:
+                cancel: Event | None = None, *, catalog_id: str = "") -> AppRecord:
         name, version = name.strip(), version.strip()
         if not name or len(name) > 200 or len(version) > 100 or any(ord(c) < 32 for c in name + version):
             raise TidyError("Enter a name (up to 200 characters) and a valid optional version.")
@@ -53,6 +56,11 @@ class Installer:
             raise TidyError(reason)
         with self.paths.locked():
             require_recovered(self.paths)
+            if catalog_id:
+                if not re.fullmatch(r"[a-z][a-z0-9-]{1,60}", catalog_id):
+                    raise TidyError("Invalid catalog identity.")
+                if any(self.registry.load(p).catalog_id == catalog_id for p in self.paths.apps.iterdir()):
+                    raise TidyError("Catalog application already installed. Use its existing update action.")
             app_id = "tidylinux-" + uuid.uuid4().hex
             final = self.paths.apps / app_id
             desktop = self.paths.desktops / f"{app_id}.desktop"
@@ -65,6 +73,9 @@ class Installer:
                 try:
                     record = self._stage(inspection, executable, name, version, staging, app_id, cancel)
                     bundle = staging / "bundle"
+                    if catalog_id:
+                        record = replace(record, catalog_id=catalog_id)
+                        atomic_write(bundle / "manifest.json", json.dumps(record.to_dict()).encode())
                     desktop_stage = staging / "launcher.desktop"
                     check_cancel(cancel)
                     # rename is atomic; exclusive desktop hard link cannot overwrite a file.
@@ -156,6 +167,10 @@ class Installer:
                 work.mkdir(mode=0o700)
                 replacement = self._stage(inspection, executable, current.name, version,
                                           work, current.app_id, cancel)
+                if current.import_origin or current.catalog_id:
+                    replacement = replace(replacement, import_origin=current.import_origin,
+                                          import_checksum=current.import_checksum, catalog_id=current.catalog_id)
+                    atomic_write(work / "bundle" / "manifest.json", json.dumps(replacement.to_dict()).encode())
                 seal(work / "bundle", replacement, (work / "launcher.desktop").read_bytes(), cancel)
                 move(work / "bundle", transaction / "new")
                 return replacement
@@ -180,10 +195,8 @@ class Installer:
         with self.paths.locked():
             require_recovered(self.paths)
             current = self.registry.load(self.paths.apps / record.app_id)
-            executable = Path(current.install_dir) / current.executable
             try:
-                if not executable.is_file() or executable.is_symlink() or not executable.resolve().is_relative_to(Path(current.install_dir).resolve()):
-                    raise TidyError("Executable is missing or unsafe. Reinstall the application.")
+                executable = managed_executable(current)
                 process = subprocess.Popen([str(executable)], cwd=executable.parent,
                                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                            stderr=subprocess.DEVNULL, start_new_session=True)
@@ -225,8 +238,9 @@ class Installer:
                         backup.rename(tombstone / "rollback")
                     if has_source:
                         source_metadata.rename(tombstone / "source.json")
-                    desktop.unlink(missing_ok=True)
-                except OSError:
+                    with self.terminal.retire(current, tombstone):
+                        desktop.unlink(missing_ok=True)
+                except (OSError, TidyError):
                     (tombstone / "bundle").rename(directory)
                     if (tombstone / "rollback").exists():
                         (tombstone / "rollback").rename(backup)
@@ -238,6 +252,8 @@ class Installer:
                     shutil.rmtree(tombstone / "rollback")
                 if has_source:
                     (tombstone / "source.json").unlink()
+                if (tombstone / "terminal").exists():
+                    shutil.rmtree(tombstone / "terminal")
             finally:
                 if not any(tombstone.iterdir()):
                     tombstone.rmdir()
@@ -255,6 +271,8 @@ def native_trash(path: Path):
 
 def trash_source(record: AppRecord):
     """Only call following explicit user confirmation; never permanently delete."""
+    if record.source_kind.startswith("import-"):
+        raise TidyError("Imported originals are independent and cannot be trashed through this action.")
     path = Path(record.source)
     if path.is_symlink() or not path.is_file() or path.stat().st_size != record.source_size:
         raise TidyError("The original archive is missing or has changed; it was left untouched.")

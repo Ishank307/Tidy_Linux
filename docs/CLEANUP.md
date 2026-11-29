@@ -14,3 +14,5 @@ Folder inspection is bounded to 12 levels and 10,000 entries, rejects symlinks a
 Select candidates and choose **Move Selected to Trash**. Review the paths and confirm. Current identity, metadata, duplicate hashes, ownership markers, pending journals, and the operation lock are checked again. Changed files are skipped. Trash errors preserve the file; there is no permanent-delete fallback. Files in Trash may still occupy space until you empty Trash yourself.
 
 Gio's path-based Trash cannot make revalidation and rename atomic against hostile external filesystem changes. Avoid concurrent modifications. TidyLinux operations share a nonblocking lock, but arbitrary other processes do not obey it. See [security](SECURITY.md).
+
+Known user Flatpak installation roots are excluded even from manual folder review. Use Flatpak/Software to manage native app data; TidyLinux does not adopt or trash those stores.

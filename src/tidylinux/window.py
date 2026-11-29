@@ -1,8 +1,11 @@
 """Small native interface. Blocking filesystem work stays on one worker thread."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Event, Lock
+from threading import Lock
+from .cancellation import CancelEvent as Event
 import logging
+import os
+import shutil
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
@@ -59,27 +62,31 @@ class MainWindow(Adw.ApplicationWindow):
         self.install_button.connect("clicked", self.choose_archive)
         header.pack_start(self.install_button)
         menu = Gio.Menu()
+        menu.append("Import Existing App…", "win.import")
+        menu.append("Check for Updates", "win.check-updates")
         menu.append("Cleanup…", "win.cleanup")
         menu.append("About TidyLinux", "win.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main menu"))
+        from .import_ui import present_import
         from .cleanup_ui import present_cleanup
-        for name, callback in (("check-updates", self.online.check), ("cleanup", lambda *_: present_cleanup(self)), ("install", self.choose_archive), ("about", self.about)):
+        for name, callback in (("import", lambda *_: present_import(self)), ("check-updates", self.online.check), ("cleanup", lambda *_: present_cleanup(self)), ("install", self.choose_archive), ("about", self.about)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
             self.add_action(action)
         layout.append(header)
-        checks = Gtk.Box(halign=Gtk.Align.END)
-        checks.set_margin_end(12)
-        checks.set_margin_bottom(6)
-        self.check_button = Gtk.Button(label="Check for Updates", tooltip_text="Manually check linked GitHub release sources")
-        self.check_button.connect("clicked", self.online.check)
-        checks.append(self.check_button)
-        layout.append(checks)
+        self.content_stack = Gtk.Stack(vexpand=True)
+        switcher = Gtk.StackSwitcher(stack=self.content_stack, halign=Gtk.Align.CENTER)
+        switcher.set_margin_bottom(6)
+        layout.append(switcher)
         self.banner = Adw.Banner(title="", button_label="Details", revealed=False)
         self.banner.connect("button-clicked", lambda *_: self.message("Inventory needs attention", self.inventory_warning))
         layout.append(self.banner)
         self.stack = Gtk.Stack(vexpand=True)
-        layout.append(self.stack)
+        self.content_stack.add_titled(self.stack,"installed","Installed")
+        from .catalog.ui import Discover
+        self.discover = Discover(self)
+        self.content_stack.add_titled(self.discover.widget,"discover","Discover")
+        layout.append(self.content_stack)
         empty = Adw.StatusPage(icon_name="package-x-generic-symbolic", title="No apps installed yet",
                               description="Choose or drop an archive or AppImage to get started.")
         choose = Gtk.Button(label="Choose App", halign=Gtk.Align.CENTER)
@@ -127,7 +134,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.cancellable = cancellable
         self.cancel = Event()
         self.install_button.set_sensitive(False)
-        self.check_button.set_sensitive(False)
+        self.lookup_action("check-updates").set_enabled(False)
         dialog = Adw.Dialog(title=title, content_width=340, can_close=False)
         box = margins(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18), 24)
         box.append(label(title, "title-3"))
@@ -167,7 +174,7 @@ class MainWindow(Adw.ApplicationWindow):
             dialog.force_close()
             self.busy = False
             self.install_button.set_sensitive(True)
-            self.check_button.set_sensitive(bool(self.records))
+            self.lookup_action("check-updates").set_enabled(bool(self.records))
             try:
                 result = future.result()
             except Cancelled as exc:
@@ -191,7 +198,7 @@ class MainWindow(Adw.ApplicationWindow):
     def show_inventory(self, result):
         records, warnings = result
         self.records, self.inventory_warnings = records, warnings
-        self.check_button.set_sensitive(bool(records) and not self.busy)
+        self.lookup_action("check-updates").set_enabled(bool(records) and not self.busy)
         while child := self.rows.get_first_child():
             self.rows.remove(child)
         for record in records:
@@ -224,7 +231,8 @@ class MainWindow(Adw.ApplicationWindow):
             menu_actions = [("Update…", self.choose_update), ("Update Source…", self.online.configure)]
             if record.app_id in self.installer.registry.rollback_ids:
                 menu_actions.append(("Roll Back…", self.confirm_rollback))
-            menu_actions.extend((("Launch", self.launch), ("Details", self.details),
+            menu_actions.extend((("Launch", self.launch), ("Terminal Command…", self.terminal_command),
+                                 ("Details", self.details),
                                  ("Uninstall…", self.confirm_uninstall)))
             for text, callback in menu_actions:
                 button = Gtk.Button(label=text)
@@ -280,7 +288,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.run_job(lambda: inspect_archive(path, cancel=self.cancel),
                      lambda inspection: self.review(inspection, update_record), "Inspecting application…")
 
-    def review(self, inspection, current=None, *, version_label="", downloaded=None):
+    def review(self, inspection, current=None, *, version_label="", downloaded=None, import_review=None, catalog_plan=None):
         dialog = Adw.Dialog(title="Replace installation" if current else "Review installation",
                             content_width=560, content_height=530)
         toolbar = Adw.ToolbarView()
@@ -294,6 +302,11 @@ class MainWindow(Adw.ApplicationWindow):
         group.add(name)
         group.add(version)
         content.append(group)
+        if import_review:
+            from .importer import diagnostics
+            dialog.set_title("Review import")
+            content.append(label(f"Original: {inspection.source}\nType: {import_review.kind}\n"
+                                 "Version: unknown unless entered by you.\n" + import_review.warnings))
         version_guidance = None
         if current:
             content.append(label(f"Current version: {current.version or 'Unknown'}"))
@@ -331,10 +344,12 @@ class MainWindow(Adw.ApplicationWindow):
             content.append(label("The AppImage will be copied and made executable. Its embedded logo is used when available. "
                                  "Running it may require FUSE support on your system.", "dim-label"))
         size_description = "installed" if inspection.format == "appimage" else "unpacked"
-        archive_label = str(inspection.source) if current else inspection.source.name
+        archive_label = str(inspection.source) if current or import_review else inspection.source.name
         destination = str(self.installer.paths.apps / current.app_id / "payload") if current else f"{self.installer.paths.apps}/<unique app ID>/payload"
         sizes = (f"{size_text(inspection.archive_size)} download\nEstimated installation size: {size_text(inspection.expanded_size)}"
                  if current else f"{size_text(inspection.archive_size)} download · {size_text(inspection.expanded_size)} {size_description}")
+        if import_review:
+            sizes = f"Original size: {size_text(inspection.archive_size)} · Estimated copy: {size_text(inspection.expanded_size)}"
         info = label(f"{archive_label}\n{sizes}\n\n"
                      f"Destination: {destination}")
         info.set_selectable(True)
@@ -345,7 +360,7 @@ class MainWindow(Adw.ApplicationWindow):
         buttons = Gtk.Box(spacing=12, homogeneous=True)
         cancel = Gtk.Button(label="Cancel")
         cancel.connect("clicked", lambda *_: dialog.close())
-        install = Gtk.Button(label="Install")
+        install = Gtk.Button(label="Import" if import_review else "Install")
         install.add_css_class("suggested-action")
         accepted = False
         if downloaded:
@@ -357,6 +372,10 @@ class MainWindow(Adw.ApplicationWindow):
             guidance.set_text(helper or (reason if not valid or inspection.candidates[index].path == recommended else
                                          "Custom launcher selected. Check that this is the file the publisher recommends to start the app."))
             install.set_sensitive(bool(name.get_text().strip()) and valid and not helper)
+            if import_review and valid:
+                chosen = inspection.candidates[index].path
+                entry = next(e for e in import_review.snapshot if e.relative == chosen)
+                guidance.set_text((helper or reason) + "\n" + diagnostics(entry.header))
             if current:
                 known = bool(current.version and version.get_text().strip())
                 install.set_label("Update" if known else "Replace installation")
@@ -373,11 +392,20 @@ class MainWindow(Adw.ApplicationWindow):
             app_name, app_version = name.get_text(), version.get_text()
             accepted = True
             dialog.close()
-            if current:
+            if catalog_plan:
+                self.run_job(lambda: self.discover.service.install_download(catalog_plan, downloaded, chosen, app_name,
+                             approved=True, cancel=self.cancel),
+                             lambda record: self.installed(record, managed_download=True), "Installing catalog application…", progress=True)
+            elif current:
                 self.run_job(lambda: install_download(self.installer, current, downloaded, chosen, app_version,
                              approved=True, cancel=self.cancel) if downloaded else
                              self.installer.update(current, inspection, chosen, app_version, self.cancel),
                              lambda record: self.installed(record, "updated", managed_download=downloaded is not None), "Replacing installation…")
+            elif import_review:
+                from .importer import Importer
+                self.run_job(lambda: Importer(self.installer).import_app(import_review, chosen, app_name, app_version,
+                             approved=True, cancel=self.cancel, progress=self.report_progress),
+                             lambda record: self.installed(record, "imported"), "Importing application…", progress=True)
             else:
                 self.run_job(lambda: self.installer.install(inspection, chosen, app_name, app_version, self.cancel),
                              self.installed, "Installing application…")
@@ -390,14 +418,19 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def installed(self, record, operation="installed", *, managed_download=False):
+        if record.catalog_id and self.discover.service is not None:
+            from .catalog.providers import State
+            self.discover.states[record.catalog_id] = (State('Installed through TidyLinux',record=record),)
+            self.discover.render()
         self.toast(f"{record.name} {operation}")
         dialog = Adw.Dialog(title=f"Application {operation}", content_width=400)
         box = margins(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), 24)
         box.append(label(f"{record.name} is ready", "title-2"))
         box.append(label("The manager-owned download is cleaned after success or retained for recovery." if managed_download else
                          "Downloaded files are left untouched by rollback." if operation == "restored" else
+                         "The original application remains untouched and independent." if record.source_kind.startswith("import-") else
                          "The downloaded file has been preserved."))
-        if operation != "installed":
+        if operation in {"updated", "restored"}:
             box.append(label("The previous installation is available from Roll Back."))
         launch = Gtk.Button(label="Launch Application")
         launch.add_css_class("suggested-action")
@@ -407,7 +440,7 @@ class MainWindow(Adw.ApplicationWindow):
         done = Gtk.Button(label="Done")
         done.connect("clicked", lambda *_: dialog.close())
         source_is_managed = Path(record.source).is_relative_to(self.installer.paths.downloads)
-        for button in ((launch, done) if managed_download or source_is_managed else (launch, trash, done)):
+        for button in ((launch, done) if managed_download or source_is_managed or record.source_kind.startswith("import-") else (launch, trash, done)):
             box.append(button)
         dialog.set_child(box)
         def refreshed(result):
@@ -419,13 +452,77 @@ class MainWindow(Adw.ApplicationWindow):
         self.run_job(lambda: self.installer.launch(record), lambda _: self.toast(f"Started {record.name}"),
                      "Launching application…", False)
 
+    def terminal_command(self, record):
+        terminal = self.installer.terminal
+
+        def present(status):
+            saved, enabled = status
+            dialog = Adw.AlertDialog(heading=f"Terminal command for {record.name}")
+            name = Gtk.Entry(text=saved or Path(record.executable).name)
+            name.set_editable(not saved)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            box.append(name)
+            resolution = label("")
+            box.append(resolution)
+            dialog.set_extra_child(box)
+            dialog.add_response("cancel", "Cancel")
+            if saved:
+                dialog.add_response("remove", "Remove Command")
+            if not enabled:
+                dialog.add_response("enable", "Enable Command")
+                dialog.set_response_appearance("enable", Adw.ResponseAppearance.SUGGESTED)
+            dialog.set_close_response("cancel")
+
+            def describe(*_):
+                command = name.get_text()
+                valid = terminal.valid_name(command)
+                if not enabled:
+                    dialog.set_response_enabled("enable", valid)
+                if not valid:
+                    resolution.set_text("Enter a command name, such as code.")
+                    return
+                link = terminal.bin_dir / command
+                existing = shutil.which(command)
+                text = f"{link}\n"
+                if existing and Path(existing) != link:
+                    text += f"The current PATH finds {existing}.\n"
+                if enabled:
+                    text += "This command follows the active TidyLinux version."
+                else:
+                    text += "When ~/.local/bin comes first in PATH, this command opens the TidyLinux version."
+                resolution.set_text(text)
+
+            def complete(link):
+                active = shutil.which(link.name)
+                if active and Path(os.path.abspath(active)) == link:
+                    self.toast(f"{link.name} is ready. Open a new terminal if your shell cached the old path.")
+                else:
+                    self.message("Command enabled", f"{link}\n\nPut {link.parent} before other locations in your shell's PATH to use {link.name}.")
+
+            def respond(_, response):
+                if response == "enable":
+                    command = name.get_text()
+                    self.run_job(lambda: terminal.enable(record, command), complete,
+                                 "Enabling terminal command…", False)
+                elif response == "remove":
+                    self.run_job(lambda: terminal.disable(record),
+                                 lambda _: self.toast(f"Removed {saved}"),
+                                 "Removing terminal command…", False)
+
+            name.connect("changed", describe)
+            describe()
+            dialog.connect("response", respond)
+            dialog.present(self)
+
+        self.run_job(lambda: terminal.status(record), present, "Checking terminal command…", False)
+
     def details(self, record):
         result = self.update_results.get(record.app_id)
         source = self.installer.registry.update_sources.get(record.app_id, "Not configured")
         self.message(record.name, f"Version: {record.version or 'Unknown'}\n"
                      f"Installed: {record.installed_at}\nSize: {size_text(record.installed_size)}\n\n"
                      f"Location: {record.install_dir}\nExecutable: {record.executable}\n\n"
-                     f"Original file: {record.source}\nSHA-256: {record.checksum}\n\n"
+                     f"Import origin: {record.import_origin or 'Not imported'}\nOriginal source ({record.source_kind}): {record.source}\nSource checksum/fingerprint: {record.checksum}\n\n"
                      f"Update source: {source}\nUpdate status: {result.status if result else 'Not checked'}\n"
                      f"{result.detail if result else 'Use Check for Updates to request a check.'}\n\n"
                      "Uninstall preserves application settings and user data outside the managed bundle.")

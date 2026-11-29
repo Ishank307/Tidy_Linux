@@ -1,5 +1,7 @@
 # Updates and rollback
 
+Catalog-installed RPM and Flatpak apps retain their native ownership: use GNOME Software/DNF/Flatpak to check/apply their updates explicitly. TidyLinux's Check for Updates button checks linked managed portable apps only. It does not update the whole system, query native providers at startup, or claim rollback for RPM/Flatpak installations. A catalog GitHub AppImage can be linked through Update Source after the separate trust confirmation; installation does not silently link it.
+
 For a local update, choose an application's **Update…** menu action, select a replacement archive, review the executable/version, and approve replacement. Identity and the verified desktop shortcut are preserved. A failed transactional update preserves or recovers the previous installation.
 
 For online checks, open **Update Source…**, enter `https://github.com/OWNER/REPOSITORY`, and separately confirm that you trust it. Linking is local-only. TidyLinux cannot establish that a repository is official. Only public GitHub Releases sources are supported; credentials and private repositories are not supported.

@@ -6,6 +6,7 @@ import json
 from contextlib import ExitStack
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -40,6 +41,8 @@ def main():
         from tidylinux.updates import GitHubClient
         from tidylinux.sources import SourceStore
         mocks.enter_context(patch("tidylinux.updates.build_opener", side_effect=AssertionError("Real update network is forbidden in GUI smoke")))
+        command_bin = root / "home/.local/bin"
+        mocks.enter_context(patch("tidylinux.terminal.TerminalCommands.bin_dir", command_bin))
         errors = []
         def on_error(*exc):
             errors.append(exc)
@@ -205,6 +208,22 @@ def main():
         assert window.stack.get_visible_child_name() == "apps"
         record = window.installer.registry.inventory()[0][0]
         window.get_visible_dialog().force_close()
+        window.terminal_command(record)
+        pump_until(lambda: not window.busy and isinstance(window.get_visible_dialog(), Adw.AlertDialog))
+        command = window.get_visible_dialog()
+        command.get_extra_child().get_first_child().set_text("tidylinux-smoke-fixture")
+        command.emit("response", "enable")
+        pump_until(lambda: not window.busy)
+        link = command_bin / "tidylinux-smoke-fixture"
+        assert link.is_symlink()
+        subprocess.run([str(link)], cwd=root, check=True, timeout=5)
+        if window.get_visible_dialog() is not None:
+            window.get_visible_dialog().force_close()
+        window.terminal_command(record)
+        pump_until(lambda: not window.busy and isinstance(window.get_visible_dialog(), Adw.AlertDialog))
+        window.get_visible_dialog().emit("response", "remove")
+        pump_until(lambda: not window.busy)
+        assert not link.is_symlink()
         window.details(record)
         pump_until(lambda: window.get_visible_dialog() is not None)
         window.get_visible_dialog().force_close()
@@ -267,7 +286,7 @@ def main():
         review.force_close()
         # V1.2 is entirely mocked, including all response bodies. No real
         # repository, redirect host, or third-party program is contacted.
-        window.check_button.emit("clicked")
+        window.lookup_action("check-updates").activate(None)
         pump_until(lambda: not window.busy)
         assert window.update_results[record.app_id].status == "Not configured"
         window.online.configure(record)
@@ -319,7 +338,7 @@ def main():
         assert calls == []
         reopened.close()
         window.present()
-        window.check_button.emit("clicked")
+        window.lookup_action("check-updates").activate(None)
         assert window.busy
         pump_until(lambda: not window.busy)
         result = window.update_results[record.app_id]
@@ -374,11 +393,11 @@ def main():
         assert list(window.installer.paths.downloads.iterdir()) == []
         assert not any(isinstance(w, Gtk.Button) and w.get_label() == "Move Downloaded File to Trash" for w in descendants(window.get_visible_dialog()))
         window.get_visible_dialog().force_close()
-        window.check_button.emit("clicked")
+        window.lookup_action("check-updates").activate(None)
         pump_until(lambda: not window.busy)
         assert window.update_results[record.app_id].status == "Up to date"
         remote["tag_name"] = "v4.0"
-        window.check_button.emit("clicked")
+        window.lookup_action("check-updates").activate(None)
         pump_until(lambda: not window.busy)
         assert window.update_results[record.app_id].status == "Update available"
         pump_until(lambda: not window.busy)
@@ -409,7 +428,7 @@ def main():
         capture("cleanup-review.png")
         cleanup.force_close()
         network.error = True
-        window.check_button.emit("clicked")
+        window.lookup_action("check-updates").activate(None)
         pump_until(lambda: not window.busy)
         assert window.update_results[record.app_id].status == "Unable to check"
         network.error = False
@@ -463,6 +482,182 @@ def main():
         pump_until(lambda: not window.busy)
         assert window.stack.get_visible_child_name() == "empty"
         assert appimage.exists()
+        # V1.5: menu opening never inspects; actual import stays on the worker.
+        with patch("tidylinux.importer.Importer.walk", side_effect=AssertionError("Automatic import scan")):
+            window.lookup_action("import").activate(None)
+            assert window.get_visible_dialog().get_title() == "Import Existing App"
+            window.get_visible_dialog().force_close()
+        original_app = root / "Existing portable application with a long name"
+        original_app.mkdir()
+        original_run = original_app / "run"
+        original_run.write_bytes(b"#!/bin/sh\nprintf imported > imported-result\n")
+        original_run.chmod(0o755)
+        (original_app / "resources.txt").write_text("Original remains independent")
+        from tidylinux.import_ui import inspect_import
+        inspect_import(window, original_app)
+        assert window.busy
+        pump_until(lambda: not window.busy)
+        review = window.get_visible_dialog()
+        assert review.get_title() == "Review import"
+        button = next(w for w in descendants(review) if isinstance(w, Gtk.Button) and w.get_label() == "Import")
+        assert button.get_sensitive()
+        import_selector = next(w for w in descendants(review) if isinstance(w, Gtk.DropDown))
+        assert import_selector.get_selected() == 0
+        for scheme in (Adw.ColorScheme.FORCE_LIGHT, Adw.ColorScheme.FORCE_DARK):
+            style.set_color_scheme(scheme)
+            pump_until(lambda: review.get_width() > 0 and button.get_height() > 0)
+            assert review.get_width() <= window.get_width()
+            success, bounds = button.compute_bounds(review)
+            assert success and bounds.get_y() + bounds.get_height() <= review.get_height()
+            capture("import-dark.png" if style.get_dark() else "import-light.png")
+        style.set_color_scheme(Adw.ColorScheme.DEFAULT)
+        button.emit("clicked")
+        pump_until(lambda: window.get_visible_dialog() is not None and window.get_visible_dialog().get_title() == "Application imported")
+        record = window.installer.registry.inventory()[0][0]
+        assert record.source_kind == "import-directory"
+        assert not any(isinstance(w, Gtk.Button) and w.get_label() == "Move Downloaded File to Trash"
+                       for w in descendants(window.get_visible_dialog()))
+        assert original_run.exists() and original_run.stat().st_mode & 0o111
+        assert Path(record.desktop_path).exists()
+        window.get_visible_dialog().force_close()
+        window.launch(record)
+        pump_until(lambda: not window.busy)
+        pump_until(lambda: (Path(record.install_dir) / "imported-result").exists())
+        assert not (original_app / "imported-result").exists()
+        window.run_job(lambda: window.installer.uninstall(record), lambda _: window.refresh(), "Removing imported fixture…")
+        pump_until(lambda: not window.busy)
+        assert window.stack.get_visible_child_name() == "empty" and original_run.is_file()
+        # V1.6 Discover: package managers are mocked; only GTK/worker integration
+        # and local fixture AppImage installation are exercised here.
+        from tidylinux.catalog.providers import Plan, State
+        class MockCatalogProvider:
+            installed = set()
+            install_calls = []
+            def state(self, recipe):
+                return State("Installed through RPM / DNF" if recipe.target in self.installed else "Not installed")
+            def prepare(self, app, recipe, cancel=None, progress=None):
+                assert get_ident() != main_thread
+                if recipe.provider=="flatpak":
+                    targets=((f"app/{recipe.target}/x86_64/stable","a"*64,12,30),)
+                    changes=()
+                else:
+                    targets=(recipe.target+";fixture-version;x86_64;fedora",)
+                    changes=((targets[0],"Install"),)
+                return Plan(app.app_id,recipe,"fixture-version","x86_64",None,targets,"Mocked provider plan for GUI verification; no real system package installation.",changes=changes)
+            def install(self, plan, approved=False, cancel=None, progress=None):
+                assert approved and get_ident() != main_thread
+                self.install_calls.append(plan.recipe.target)
+                if progress:
+                    progress("Mocked package installation",0.5)
+                self.installed.add(plan.recipe.target)
+                return "Completed mocked package installation"
+        provider = MockCatalogProvider()
+        window.discover.service.providers = {"dnf":provider,"flatpak":provider}
+        discover = window.discover
+        with patch.object(discover.service, "inventory", side_effect=AssertionError("Tab switches must not refresh")):
+            for tab in ("discover", "installed", "discover"):
+                window.content_stack.set_visible_child_name(tab)
+                assert not window.busy
+            assert not discover.states
+        discover.details(discover.service.app("jq"))
+        dialog = window.get_visible_dialog()
+        status_button = next(w for w in descendants(dialog)
+                             if isinstance(w, Gtk.Button) and w.get_label() == "Check Installed Status")
+        status_button.emit("clicked")
+        pump_until(lambda: not window.busy and "jq" in discover.states)
+        assert set(discover.states) == {"jq"}
+        window.get_visible_dialog().force_close()
+        discover.refresh_button.emit("clicked")
+        pump_until(lambda: not window.busy and len(discover.states) == len(discover.service.apps))
+        discover.search.set_text("CoDe")
+        window.content_stack.set_visible_child_name("installed")
+        window.content_stack.set_visible_child_name("discover")
+        assert discover.search.get_text() == "CoDe" and not window.busy
+        assert any(isinstance(w,Adw.ActionRow) and w.get_title()=="Visual Studio Code" for w in descendants(discover.rows))
+        discover.search.set_text("not-a-catalog-application")
+        assert not any(isinstance(w,Adw.ActionRow) for w in descendants(discover.rows))
+        discover.search.set_text("")
+        discover.category.set_selected(6)
+        assert any(isinstance(w,Adw.ActionRow) and "Jupyter" in w.get_title() for w in descendants(discover.rows))
+        discover.category.set_selected(0)
+        python_row = next(w for w in descendants(discover.rows) if isinstance(w,Adw.ActionRow) and w.get_title()=="Python")
+        python_logo = next(w for w in descendants(python_row) if isinstance(w,Gtk.Image) and w.get_tooltip_text()=="Python")
+        assert python_logo.get_paintable() is not None and python_logo.get_pixel_size()==28
+        window.set_default_size(480,360)
+        pump_until(lambda: 0 < window.get_width() <= 480)
+        if "--screenshots" in sys.argv:
+            discover.search.set_text("python")
+            window.overlay.dismiss_all()
+            window.set_default_size(760,540)
+            pump_until(lambda: window.get_width()>480)
+        for scheme in (Adw.ColorScheme.FORCE_LIGHT,Adw.ColorScheme.FORCE_DARK):
+            style.set_color_scheme(scheme)
+            pump_until(lambda: discover.search.get_width()>0)
+            assert discover.search.get_width() <= window.get_width()
+            capture("discover-dark.png" if style.get_dark() else "discover-light.png")
+        style.set_color_scheme(Adw.ColorScheme.DEFAULT)
+        discover.search.set_text("")
+        def catalog_plan(app, choice):
+            discover.details(app)
+            dialog = window.get_visible_dialog()
+            selector = next(w for w in descendants(dialog) if isinstance(w,Gtk.DropDown))
+            review_button = next(w for w in descendants(dialog) if isinstance(w,Gtk.Button) and w.get_label()=="Review Source")
+            assert not review_button.get_sensitive()
+            selector.set_selected(choice)
+            assert review_button.get_sensitive()
+            review_button.emit("clicked")
+            pump_until(lambda: not window.busy)
+            assert window.get_visible_dialog().get_title()=="Review installation source"
+            return window.get_visible_dialog()
+        jq_app = discover.service.app("jq")
+        review = catalog_plan(jq_app,1)
+        capture("catalog-install-review.png")
+        next(w for w in descendants(review) if isinstance(w,Gtk.Button) and w.get_label()=="Cancel").emit("clicked")
+        assert provider.install_calls==[]
+        review = catalog_plan(jq_app,1)
+        next(w for w in descendants(review) if isinstance(w,Gtk.Button) and w.get_label()=="Install").emit("clicked")
+        pump_until(lambda: not window.busy)
+        assert provider.install_calls==["jq"]
+        assert discover.states["jq"][0].status=="Installed through RPM / DNF"
+        bruno = discover.service.app("bruno")
+        review = catalog_plan(bruno,2)  # Explicit Flatpak choice; cancel its plan.
+        next(w for w in descendants(review) if isinstance(w,Gtk.Button) and w.get_label()=="Cancel").emit("clicked")
+        assert provider.install_calls==["jq"]
+        header = bytearray(b"\x7fELF\x02\x01\x01\x00AI\x02"+b"\0"*53)
+        header[18:20] = (62).to_bytes(2,"little")
+        catalog_bytes = bytes(header)+b"local catalog fixture; never executed"
+        catalog_requests = []
+        class CatalogNetwork:
+            def open(self,request,timeout):
+                assert get_ident()!=main_thread
+                catalog_requests.append(request.full_url)
+                if request.full_url.endswith("/latest"):
+                    data = {"draft":False,"prerelease":False,"tag_name":"v1.0","assets":[{"state":"uploaded","id":31,"name":"bruno_x86_64_linux.AppImage","size":len(catalog_bytes),"digest":"sha256:"+hashlib.sha256(catalog_bytes).hexdigest()}]}
+                    return Response(json.dumps(data).encode(),request.full_url)
+                assert request.full_url.endswith("/assets/31")
+                return Response(catalog_bytes,request.full_url)
+        discover.service.client = GitHubClient(opener=CatalogNetwork(),machine="x86_64")
+        review = catalog_plan(bruno,1)
+        assert len(catalog_requests)==1
+        selector = next(w for w in descendants(review) if isinstance(w,Gtk.DropDown))
+        download_button = next(w for w in descendants(review) if isinstance(w,Gtk.Button) and w.get_label()=="Download for review")
+        assert not download_button.get_sensitive()
+        selector.set_selected(1)
+        download_button.emit("clicked")
+        pump_until(lambda: not window.busy)
+        review = window.get_visible_dialog()
+        assert review.get_title()=="Review installation" and len(catalog_requests)==2
+        assert window.installer.registry.inventory()[0]==[]  # Download never installs.
+        next(w for w in descendants(review) if isinstance(w,Gtk.Button) and w.get_label()=="Install").emit("clicked")
+        pump_until(lambda: window.get_visible_dialog() is not None and window.get_visible_dialog().get_title()=="Application installed")
+        record = window.installer.registry.inventory()[0][0]
+        assert record.catalog_id=="bruno"
+        assert list(window.installer.paths.downloads.iterdir())==[]
+        assert discover.service.states(bruno)[0].status=="Installed through TidyLinux"
+        window.get_visible_dialog().force_close()
+        window.run_job(lambda:window.installer.uninstall(record),lambda _:window.refresh(),"Removing catalog fixture…")
+        pump_until(lambda:not window.busy)
+        window.content_stack.set_visible_child_name("installed")
         window.about()
         pump_until(lambda: window.get_visible_dialog() is not None)
         window.get_visible_dialog().force_close()
@@ -471,7 +666,7 @@ def main():
         filters.append(Gtk.FileFilter(name="All files", patterns=["*"]))
         Gtk.FileDialog(title="Choose archive", filters=filters)
         window.close()
-        print("PASS: native window, empty/list views, review/drop handler, launcher guidance/helper rejection, light/dark compact review, responsive worker/main-thread completion, icon, install, inventory refresh, details, launch, update/replacement review, retained identity, rollback/menu, uninstall with backup, AppImage install/remove, About, file dialog APIs; V1.2 mocked source confirmation, no startup requests, manual check/statuses, explicit asset/download/install approvals, cancellation cleanup, online rollback; " + trash_result)
+        print("PASS: native window, empty/list views, review/drop handler, launcher guidance/helper rejection, light/dark compact review, responsive worker/main-thread completion, icon, install, inventory refresh, details, launch, update/replacement review, retained identity, rollback/menu, uninstall with backup, AppImage install/remove, V1.5 import action/read-only inspection/review/themes/copy/launch/uninstall/original preservation, V1.6 Discover/search/categories/provider choice/mock install/state/portable approvals, About, file dialog APIs; V1.2 mocked source confirmation, no startup requests, manual check/statuses, explicit asset/download/install approvals, cancellation cleanup, online rollback; " + trash_result)
         return 0
 
 

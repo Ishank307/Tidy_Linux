@@ -1,5 +1,11 @@
 # Troubleshooting
 
+- **Catalog Install is unavailable:** setup-only entries have no recipe; unknown installed state and unsupported architectures intentionally block installation. Refresh local state. Some manually installed external apps cannot be identified reliably; do not force a duplicate.
+- **PackageKit/Polkit fails:** install the candidate RPM's declared dependencies, use a normal GNOME user session with a working native authentication agent, and review authentication/network errors. Ambiguous versions, removals/downgrades or non-Fedora dependency origins are refused. Use system Software/DNF for complex transactions; never weaken signatures or run the GUI with sudo.
+- **Flatpak remote missing/untrusted:** configure the official user Flathub remote separately only after independently reviewing its trust, then retry. TidyLinux never adds it. System-only Flathub is insufficient for a new user installation. A changed commit/runtime plan requires another review. Missing runtimes may make first installs large; no GPU drivers are installed on the host.
+- **Provider cancellation/timeouts:** the external manager may still finish. Refresh local installed state before retrying. Do not claim disk rollback or kill system package-manager processes to force cancellation.
+
+- **Import rejected:** symlinks (including internal), hard links, special files, foreign ownership and system paths are unsupported. Folder launchers need executable permissions. Changed sources must be inspected again. Keep originals intact; do not disable checks. Import does not resolve shared libraries. See [import restrictions](IMPORTING.md).
 - **Unsupported archive:** use a supported portable format. Links, traversal, special files, sparse files, excessive expansion, and malformed archives are deliberately rejected. Do not disable validation to install an incompatible bundle.
 - **No executable / helper selected:** inspect the publisher's bundle instructions. Choose the application binary, not a crash handler, sandbox helper, or installer script. Some bundles need system installation and cannot be managed here.
 - **Missing shared library:** launch the trusted app from a terminal to read its error. Install dependencies from Fedora using the publisher's guidance; TidyLinux does not bundle a runtime or resolve arbitrary libraries.

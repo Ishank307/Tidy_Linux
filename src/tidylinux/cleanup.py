@@ -7,7 +7,7 @@ import stat
 
 from .archive import check_cancel
 from .models import TidyError
-from .registry import Registry
+from .registry import Registry, external_app_storage
 from .updates import validate_download
 
 EXTENSIONS = ('.tar.gz', '.tgz', '.tar.xz', '.zip', '.rpm', '.deb', '.appimage')
@@ -85,6 +85,9 @@ class Cleanup:
 
     def guard(self, path):
         canonical(path)
+        for external in external_app_storage(self.paths):
+            if path == external or path.is_relative_to(external) or external.is_relative_to(path):
+                raise TidyError('Flatpak installation storage is externally managed and excluded from Cleanup.')
         root = self.paths.root.resolve()
         if path == root or path.is_relative_to(root) or root.is_relative_to(path):
             raise TidyError('Managed storage and its ancestors cannot be selected here.')
@@ -122,7 +125,8 @@ class Cleanup:
             for directory in (self.paths.apps, self.paths.rollback):
                 for app in directory.iterdir():
                     record = Registry(self.paths).load(app, app_id=app.name)
-                    tracked[(record.source, record.source_size)] = record.checksum
+                    if record.source_kind == "archive":
+                        tracked[(record.source, record.source_size)] = record.checksum
             groups, items = {}, []
             for index, (path, snap) in enumerate(files):
                 check_cancel(cancel)

@@ -70,12 +70,12 @@ class Paths:
                 raise TidyError(f"Managed directory must be private (mode 0700): {path}")
 
     @contextmanager
-    def locked(self):
+    def locked(self, *, wait=False):
         self.prepare()
         descriptor = os.open(self.root / "lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
         try:
             try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(descriptor, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
                 raise TidyError("Another TidyLinux operation is in progress. Try again shortly.") from exc
             yield
@@ -107,9 +107,20 @@ class Registry:
                     or metadata.st_size > 65536 or directory.stat().st_uid != os.getuid()):
                 raise ValueError("invalid manifest file")
             raw = json.loads(manifest.read_text(encoding="utf-8"))
-            if not isinstance(raw, dict) or set(raw) != {f.name for f in fields(AppRecord)}:
+            allowed = {f.name for f in fields(AppRecord)}
+            required = allowed - {"source_kind", "import_origin", "import_checksum", "catalog_id"}
+            if not isinstance(raw, dict) or not required <= set(raw) <= allowed:
                 raise ValueError("invalid manifest fields")
             record = AppRecord(**raw)
+            if (not isinstance(record.import_origin, str) or not isinstance(record.import_checksum, str)
+                    or (bool(record.import_origin) != bool(record.import_checksum))
+                    or (record.import_origin and (not Path(record.import_origin).is_absolute()
+                        or not re.fullmatch(r"[0-9a-f]{64}", record.import_checksum)))):
+                raise ValueError("invalid import origin")
+            if not isinstance(record.catalog_id, str) or (record.catalog_id and not re.fullmatch(r"[a-z][a-z0-9-]{1,60}", record.catalog_id)):
+                raise ValueError("invalid catalog identity")
+            if record.source_kind not in {"archive", "import-directory", "import-appimage"}:
+                raise ValueError("invalid source provenance")
             strings = ("app_id", "name", "version", "install_dir", "executable", "source", "checksum", "installed_at", "desktop_path", "desktop_checksum")
             if any(not isinstance(getattr(record, key), str) for key in strings):
                 raise ValueError("invalid manifest value types")
@@ -193,3 +204,8 @@ class Registry:
             except TidyError as exc:
                 warnings.append(str(exc))
         return sorted(records, key=lambda r: r.name.casefold()), warnings
+
+
+def external_app_storage(paths: Paths):
+    """Known user Flatpak stores are external ownership, never portable debris."""
+    return { (paths.data / "flatpak").resolve(), (Path.home() / ".local/share/flatpak").resolve() }

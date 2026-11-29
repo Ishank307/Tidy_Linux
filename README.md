@@ -10,9 +10,15 @@ Search local catalog metadata, use Fedora/Flatpak installation mechanisms for su
 
 ## Installation
 
-**The V1.6 RPM is not published yet.** There is no official Fedora repository package. Once a maintainer publishes a release, download its RPM and matching SHA-256 file from the [project releases](https://github.com/Ishank307/Tidy_Linux/releases), verify the checksum, and install the local RPM with DNF. See the [installation guide](docs/INSTALLATION.md) for exact local-build commands and source setup.
+On Fedora 45, open a published version under [GitHub Releases](https://github.com/Ishank307/Tidy_Linux/releases) and download the RPM and its matching `.rpm.sha256` file from **Assets**. For version 1.6.1, run these commands from the download directory:
 
-For now, run from source:
+```bash
+sha256sum -c tidylinux-1.6.1-1.fc45.noarch.rpm.sha256
+sudo dnf install ./tidylinux-1.6.1-1.fc45.noarch.rpm
+tidylinux
+```
+
+If a public RPM is unavailable, you can run TidyLinux from source:
 
 ```bash
 sudo dnf install git python3 python3-gobject gtk4 libadwaita
@@ -21,17 +27,16 @@ cd Tidy_Linux
 python3 scripts/run.py
 ```
 
-The public default branch may lag this uncommitted development work.
+See the [installation guide](docs/INSTALLATION.md) for local builds and source setup.
 
-For the current unpublished Fedora 45 candidate, the verified build will be named `tidylinux-1.6.1-1.fc45.noarch.rpm`. After maintainer publication, download the RPM and checksum assets from the Releases page, verify them, then install with DNF; DNF resolves runtime dependencies. No Python development tools are needed for RPM users.
+### Publish the RPM on GitHub
 
-```bash
-sha256sum -c tidylinux-1.6.1-1.fc45.noarch.rpm.sha256
-sudo dnf install ./tidylinux-1.6.1-1.fc45.noarch.rpm
-tidylinux
-```
+1. Sign in with repository write access and open the existing **TidyLinux 1.6.1** draft under [Releases](https://github.com/Ishank307/Tidy_Linux/releases).
+2. Click **Edit** and verify the `v1.6.1` tag, release notes, Fedora 45 RPM, and checksum files.
+3. Keep **This is a pre-release** checked for a preview. Clear it for a stable release.
+4. Click **Publish release**. Users can now download the RPM from the release's **Assets**.
 
-This filename is for the Fedora 45 candidate, not a promise that a public download already exists.
+Drafts are visible to maintainers. GitHub Packages supports its own registry formats, so distribute the RPM through GitHub Releases. See the [maintainer publication guide](docs/RELEASING.md) for preparing future drafts.
 
 ## Screenshots
 
